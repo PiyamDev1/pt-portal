@@ -185,7 +185,7 @@ describe('Ticketing attribution UI', () => {
     )
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Complete details for ABC123 on behalf of Agent One',
+        name: 'Complete details for ABC123',
       }),
     )
     expect(onComplete).toHaveBeenCalledWith(
@@ -207,7 +207,9 @@ describe('Ticketing attribution UI', () => {
         onCorrectAttribution={onCorrectAttribution}
       />,
     )
-    expect(screen.getByText('Details handled by Agent One')).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'View or propose changes to details for ABC123' }),
+    ).toBeTruthy()
     expect(screen.queryByRole('button', { name: /on behalf of Agent One/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /Correct staff attribution/ })).toBeNull()
 

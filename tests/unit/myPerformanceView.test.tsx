@@ -52,7 +52,10 @@ const data: MyPerformanceData = {
     },
     lastRecordedAt: '2026-08-20T12:00:00Z',
   },
-  commission: {} as MyPerformanceData['commission'],
+  commission: {
+    profile: null,
+    compensation: { currency: 'GBP' },
+  } as MyPerformanceData['commission'],
 }
 
 function renderView(selectedView: PerformanceView) {

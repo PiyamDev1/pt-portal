@@ -102,9 +102,10 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/lib/ticketing/apiAuth', () => ({
-  requireTicketingAccess: mocks.requireTicketingAccess,
-}))
+vi.mock('@/lib/ticketing/apiAuth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/ticketing/apiAuth')>()
+  return { ...actual, requireTicketingAccess: mocks.requireTicketingAccess }
+})
 vi.mock('@/lib/api/serviceSupabase', () => ({
   getServiceSupabaseClient: mocks.getServiceSupabaseClient,
 }))
@@ -288,6 +289,7 @@ describe('GET /api/ticketing/flight-monitor', () => {
     expect(body).toEqual({
       generatedAt: '2026-08-26T12:00:00.000Z',
       counts: { upcoming: 1, changeMarked: 0, awaitingFinalisation: 0 },
+      context: { isSuperAdmin: false },
       items: [
         {
           bookingId: BOOKING_ID,

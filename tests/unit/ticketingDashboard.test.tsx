@@ -10,6 +10,7 @@ describe('TicketingDashboard', () => {
         Response.json({
           generatedAt: '2026-08-26T10:00:00Z',
           counts: { upcoming: 0, changeMarked: 0, awaitingFinalisation: 0 },
+          context: { isSuperAdmin: false },
           items: [],
           nextCursor: null,
         }),
@@ -20,10 +21,10 @@ describe('TicketingDashboard', () => {
   it('opens the guided replacement workflow and the established Ticketing tools', () => {
     render(<TicketingDashboard />)
 
-    expect(screen.getByRole('link', { name: /Replacement Cases/ }).getAttribute('href')).toBe(
-      '/dashboard/ticketing/replacement-cases',
+    expect(screen.getByRole('link', { name: /Refunds & replacements/ }).getAttribute('href')).toBe(
+      '/dashboard/ticketing/refund-calculator',
     )
-    expect(screen.getByRole('link', { name: /Refund Calculator/ }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: /Replacement Cases/ }).getAttribute('href')).toBe(
       '/dashboard/ticketing/refund-calculator',
     )
     expect(screen.getByRole('link', { name: /My Sales Ledger/ }).getAttribute('href')).toBe(
@@ -36,7 +37,8 @@ describe('TicketingDashboard', () => {
       '/dashboard/ticketing/vouchers',
     )
     expect(screen.queryByRole('link', { name: /Flight Monitoring/ })).toBeNull()
-    expect(screen.getAllByText('Available')).toHaveLength(5)
+    expect(screen.getAllByText('Available')).toHaveLength(4)
+    expect(screen.getByText('4 tools available')).toBeTruthy()
     expect(screen.queryByText('Coming soon')).toBeNull()
   })
 

@@ -601,6 +601,10 @@ export async function GET(request: NextRequest) {
       ),
     )
     .filter((item): item is TicketingLedgerItem => Boolean(item))
+    .filter(
+      (item) =>
+        canManageAttribution || item.responsibleEmployee.id === access.employee.id,
+    )
   const airlines = ((airlinesResult.data || []) as AirlineRow[]).map(airlineOption)
   const employee = employeeResult.data as unknown as EmployeeLocationRow | null
   const location = firstRelated(employee?.locations || null)

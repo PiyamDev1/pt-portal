@@ -306,6 +306,7 @@ describe('employee commission profile contract', () => {
       currency: 'PKR',
       salaryCurrency: null,
       monthlySalary: 150_000,
+      hourlyRate: null,
     })
     expect(profileNeedsWholeMonths(profile)).toBe(true)
   })
@@ -356,6 +357,7 @@ describe('employee commission profile contract', () => {
       currency: 'USD',
       salaryCurrency: 'PKR',
       monthlySalary: 150_000,
+      hourlyRate: null,
     })
   })
 

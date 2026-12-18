@@ -2,7 +2,7 @@
 
 Status: complete for currently available sources; named bank balances remain deferred until an authoritative source is connected.
 
-Final checkpoint (8 October 2026): the API request-body boundary is at zero legacy direct-JSON routes (172 routes use the shared parser). Focused route tests, typecheck, lint, the API boundary check, and production builds pass. The full unit suite reports 1,704 passing and 73 failing tests across 10 files (Commission, Ticketing, and My Performance clusters among them); those failures are outside this body-validation cohort and remain unresolved. The reviewed CI baseline prevents API parser regressions. The only remaining unchecked plan item is the explicitly deferred named-bank-balance integration.
+Final checkpoint (18 December 2026): the API request-body boundary has zero legacy direct-JSON routes (172 routes use the shared parser). All 1,778 unit tests pass across 382 files; typecheck, lint, the API boundary check, documentation-link check, migration inventory, and production build pass. Lint reports two existing image-optimization warnings in unrelated files. Ticketing ledger and detail reads now enforce employee ownership for ordinary staff, with regression coverage for other employees' records. The reviewed CI baseline prevents API parser regressions. The only remaining unchecked plan item is named bank balances, which stay manual until an authoritative bank-account source is connected.
 
 Checkboxes in the delivery sequence reflect the current repository state. Partially completed items
 use nested checkboxes so finished foundations are not confused with the remaining work.

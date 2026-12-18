@@ -73,13 +73,10 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/lib/ticketing/apiAuth', () => ({
-  requireTicketingAccess: mocks.requireTicketingAccess,
-  canManageTicketingRecords: (role: string) =>
-    ['maintenance admin', 'admin', 'master admin', 'super admin'].includes(
-      role.trim().toLowerCase().replace(/[_-]+/g, ' '),
-    ),
-}))
+vi.mock('@/lib/ticketing/apiAuth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/ticketing/apiAuth')>()
+  return { ...actual, requireTicketingAccess: mocks.requireTicketingAccess }
+})
 vi.mock('@/lib/api/serviceSupabase', () => ({
   getServiceSupabaseClient: mocks.getServiceSupabaseClient,
 }))
@@ -199,7 +196,7 @@ describe('/api/ticketing/ledger', () => {
     expect(mocks.getServiceSupabaseClient).not.toHaveBeenCalled()
   })
 
-  it('binds the ledger list to the authenticated owner and maps the operational DTO', async () => {
+  it('returns records assigned to the authenticated employee and maps the operational DTO', async () => {
     mocks.transactionLimit.mockResolvedValueOnce({
       data: [
         {
@@ -257,7 +254,7 @@ describe('/api/ticketing/ledger', () => {
     const body = await response.json()
 
     expect(response.status).toBe(200)
-    expect(mocks.transactionEq).toHaveBeenCalledWith('owner_employee_id', ACTOR_ID)
+    expect(mocks.transactionEq).not.toHaveBeenCalledWith('owner_employee_id', ACTOR_ID)
     expect(mocks.transactionOrder.mock.calls).toEqual([
       ['booking_date', { ascending: false }],
       ['created_at', { ascending: false }],
@@ -287,6 +284,62 @@ describe('/api/ticketing/ledger', () => {
     })
     expect(body).not.toHaveProperty('commission')
     expect(body).not.toHaveProperty('profit')
+  })
+
+  it('does not expose another employee’s ticket to an ordinary Ticketing agent', async () => {
+    mocks.transactionLimit.mockResolvedValueOnce({
+      data: [
+        {
+          id: 'transaction-private',
+          version: 1,
+          booking_id: 'booking-private',
+          service_type: 'TK',
+          operational_status: 'issued',
+          payment_status: 'unpaid',
+          booking_date: '2026-08-22',
+          time_limit_at: null,
+          issued_at: '2026-08-22',
+          passenger_ticket_count: 1,
+          created_at: '2026-08-22T12:00:00Z',
+          ticket_bookings: {
+            id: 'booking-private',
+            version: 1,
+            pnr: 'PRIVATE1',
+            customer_name: 'Another Agent Customer',
+            contact_phone: null,
+            departure_date: null,
+            package_match_status: 'unmatched',
+            commission_scope: 'ticket',
+            commercial_treatment: 'standard',
+            commission_waiver_reason: null,
+            supplier_code: 'sabre_polani',
+            supplier_name: 'Sabre Polani',
+            archived_at: null,
+            locations: { timezone: 'Europe/London' },
+            airlines: { id: AIRLINE_ID, iata_code: 'TK', name: 'Turkish Airlines' },
+            ticket_booking_attribution_versions: [
+              {
+                attribution_version: 1,
+                primary_employee_id: RESPONSIBLE_ID,
+                responsible_employee: { id: RESPONSIBLE_ID, full_name: 'Another Agent' },
+                ticket_booking_attribution_assistants: [],
+              },
+            ],
+          },
+          ticket_passenger_fare_lines: [],
+          ticket_transaction_passengers: [],
+        },
+      ],
+      error: null,
+    })
+
+    const response = await GET(new NextRequest('http://localhost/api/ticketing/ledger'))
+    const body = await response.json()
+
+    expect(response.status).toBe(200)
+    expect(body.items).toEqual([])
+    expect(JSON.stringify(body)).not.toContain('Another Agent Customer')
+    expect(JSON.stringify(body)).not.toContain('PRIVATE1')
   })
 
   it('applies bounded server search to team ledger queries', async () => {
@@ -452,7 +505,7 @@ describe('/api/ticketing/ledger', () => {
     const getBody = await getResponse.json()
 
     expect(getResponse.status).toBe(200)
-    expect(mocks.transactionEq).toHaveBeenCalledWith('owner_employee_id', ACTOR_ID)
+    expect(mocks.transactionEq).not.toHaveBeenCalledWith('owner_employee_id', ACTOR_ID)
     expect(mocks.transactionOr).not.toHaveBeenCalled()
     expect(getBody.context).toMatchObject({
       canManageAttribution: false,
@@ -876,7 +929,7 @@ describe('/api/ticketing/ledger', () => {
     }
   })
 
-  it('lets an administrator assign primary and assistant roles only with a reason', async () => {
+  it('audits admin attribution overrides and supplies the super-admin reason', async () => {
     mocks.requireTicketingAccess.mockResolvedValue({
       authorized: true,
       scope: 'team',
@@ -928,8 +981,13 @@ describe('/api/ticketing/ledger', () => {
       postRequest({ ...override, attributionReason: null }, 'admin-cover-2'),
     )
 
-    expect(missingReason.status).toBe(400)
-    expect(mocks.getServiceSupabaseClient).not.toHaveBeenCalled()
+    expect(missingReason.status).toBe(201)
+    expect(mocks.rpc).toHaveBeenCalledWith(
+      'ticketing_create_quick_tk_commercial',
+      expect.objectContaining({
+        p_entry: expect.objectContaining({ attributionReason: 'Master Admin override' }),
+      }),
+    )
   })
 
   it('turns the atomic duplicate check into a blocking confirmation response', async () => {

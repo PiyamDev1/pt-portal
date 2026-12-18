@@ -466,7 +466,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
     supabase,
     parsedBookingId.data,
     access.employee.id,
-    true,
+    canCompleteTicketOnBehalf(access.employee.role),
   )
   if (error) return privateError('Unable to load the ticket details right now.', 500)
   if (!detail) return privateError('Ticket record not found.', 404)
@@ -529,7 +529,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     supabase,
     parsedBookingId.data,
     access.employee.id,
-    true,
+    allowAdminOnBehalf,
   )
   if (initial.error) return privateError('Unable to load the ticket details right now.', 500)
   if (!initial.detail) return privateError('Ticket record not found.', 404)

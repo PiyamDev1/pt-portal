@@ -42,13 +42,10 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/lib/ticketing/apiAuth', () => ({
-  requireTicketingAccess: mocks.requireTicketingAccess,
-  canManageTicketingRecords: (role: string) =>
-    ['maintenance admin', 'admin', 'master admin', 'super admin'].includes(
-      role.trim().toLowerCase().replace(/[_-]+/g, ' '),
-    ),
-}))
+vi.mock('@/lib/ticketing/apiAuth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/ticketing/apiAuth')>()
+  return { ...actual, requireTicketingAccess: mocks.requireTicketingAccess }
+})
 vi.mock('@/lib/api/serviceSupabase', () => ({
   getServiceSupabaseClient: mocks.getServiceSupabaseClient,
 }))

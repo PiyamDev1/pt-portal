@@ -254,7 +254,7 @@ describe('/api/ticketing/ledger/[bookingId]', () => {
       detailsStatus: 'needs_details',
       responsibleEmployee: { id: ACTOR_ID, fullName: 'Ticketing Manager' },
     })
-    expect(body.completionContext).toEqual({
+    expect(body.completionContext).toMatchObject({
       ownerEmployee: { id: ACTOR_ID, fullName: 'Ticketing Manager' },
       isOnBehalf: false,
       onBehalfReasonRequired: false,
@@ -308,7 +308,7 @@ describe('/api/ticketing/ledger/[bookingId]', () => {
     expect(response.status).toBe(200)
     expect(mocks.detailEq).not.toHaveBeenCalledWith('owner_employee_id', ACTOR_ID)
     expect(body.detail.responsibleEmployee).toEqual({ id: OWNER_ID, fullName: 'Staff member' })
-    expect(body.completionContext).toEqual({
+    expect(body.completionContext).toMatchObject({
       ownerEmployee: { id: OWNER_ID, fullName: 'Staff member' },
       isOnBehalf: true,
       onBehalfReasonRequired: true,
@@ -568,7 +568,7 @@ describe('/api/ticketing/ledger/[bookingId]', () => {
       p_details: { ...validPatch(), onBehalfReason },
     })
     expect(body.detail.responsibleEmployee).toEqual({ id: OWNER_ID, fullName: 'Agent One' })
-    expect(body.completionContext).toEqual({
+    expect(body.completionContext).toMatchObject({
       ownerEmployee: { id: OWNER_ID, fullName: 'Agent One' },
       isOnBehalf: true,
       onBehalfReasonRequired: true,

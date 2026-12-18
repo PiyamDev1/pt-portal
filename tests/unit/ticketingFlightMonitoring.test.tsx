@@ -7,6 +7,7 @@ import { FlightMonitoringPanel } from '@/app/dashboard/ticketing/FlightMonitorin
 const PAYLOAD = {
   generatedAt: '2026-08-26T10:00:00Z',
   counts: { upcoming: 2, changeMarked: 1, awaitingFinalisation: 0 },
+  context: { isSuperAdmin: false },
   items: [
     {
       bookingId: 'booking-1',

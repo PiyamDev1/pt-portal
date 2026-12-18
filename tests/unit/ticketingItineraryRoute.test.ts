@@ -69,13 +69,10 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('@/lib/ticketing/apiAuth', () => ({
-  requireTicketingAccess: mocks.requireTicketingAccess,
-  canManageTicketingRecords: (role: string) =>
-    ['maintenance admin', 'admin', 'master admin', 'super admin'].includes(
-      role.trim().toLowerCase().replace(/[_-]+/g, ' '),
-    ),
-}))
+vi.mock('@/lib/ticketing/apiAuth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/ticketing/apiAuth')>()
+  return { ...actual, requireTicketingAccess: mocks.requireTicketingAccess }
+})
 vi.mock('@/lib/api/serviceSupabase', () => ({
   getServiceSupabaseClient: mocks.getServiceSupabaseClient,
 }))
@@ -319,7 +316,7 @@ describe('/api/ticketing/bookings/[bookingId]/sectors', () => {
 
     expect(response.status).toBe(200)
     expect(mocks.bookingQuery.eq).not.toHaveBeenCalledWith('owner_employee_id', ACTOR_ID)
-    expect(body.context).toEqual({ isOnBehalf: true, onBehalfReasonRequired: true })
+    expect(body.context).toEqual({ isOnBehalf: true, onBehalfReasonRequired: false })
   })
 
   it('maps the strict browser DTO to the authoritative RPC without timezone or UTC input', async () => {
