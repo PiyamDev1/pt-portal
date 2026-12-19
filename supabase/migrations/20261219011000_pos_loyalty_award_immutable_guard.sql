@@ -5,33 +5,50 @@ returns trigger
 language plpgsql
 set search_path = ''
 as $$
+declare
+  loyalty_source_matches boolean;
+  immutable_columns_match boolean;
+  loyalty_award_matches boolean;
 begin
-  if tg_op = 'UPDATE'
-    and tg_table_schema = 'public'
-    and tg_table_name = 'pos_transactions'
-    and old.loyalty_mobile_user_id is null
-    and old.loyalty_source_reference is null
-    and old.loyalty_points_awarded = 0
-    and new.loyalty_mobile_user_id is not null
-    and new.loyalty_points_awarded > 0
-    and new.loyalty_source_reference = public.customer_loyalty_source_reference_v1(
-      'service', 'pos', old.id
-    )
-    and (to_jsonb(new) - array[
+  if tg_op = 'UPDATE' and tg_table_schema = 'public' and tg_table_name = 'pos_transactions' then
+    loyalty_source_matches := old.loyalty_mobile_user_id is null
+      and old.loyalty_source_reference is null
+      and old.loyalty_points_awarded = 0
+      and new.loyalty_mobile_user_id is not null
+      and new.loyalty_points_awarded > 0
+      and new.loyalty_source_reference = public.customer_loyalty_source_reference_v1(
+        'service', 'pos', old.id
+      );
+    immutable_columns_match := (to_jsonb(new) - array[
       'loyalty_mobile_user_id', 'loyalty_source_reference', 'loyalty_points_awarded'
-    ]) = (to_jsonb(old) - array[
+    ]) is not distinct from (to_jsonb(old) - array[
       'loyalty_mobile_user_id', 'loyalty_source_reference', 'loyalty_points_awarded'
-    ])
-    and exists (
+    ]);
+    loyalty_award_matches := exists (
       select 1
       from public.customer_loyalty_awards award
       where award.mobile_user_id = new.loyalty_mobile_user_id
         and award.source_reference = new.loyalty_source_reference
         and award.points = new.loyalty_points_awarded
         and award.state in ('pending', 'available')
-    )
-  then
-    return new;
+    );
+
+    if coalesce(loyalty_source_matches, false)
+      and coalesce(immutable_columns_match, false)
+      and coalesce(loyalty_award_matches, false)
+    then
+      return new;
+    end if;
+
+    raise exception 'Posted POS history is immutable'
+      using errcode = '55000',
+        hint = 'POS_IMMUTABLE_HISTORY',
+        detail = format(
+          'loyalty_source_matches=%s immutable_columns_match=%s loyalty_award_matches=%s',
+          coalesce(loyalty_source_matches, false),
+          coalesce(immutable_columns_match, false),
+          coalesce(loyalty_award_matches, false)
+        );
   end if;
 
   raise exception 'Posted POS history is immutable'

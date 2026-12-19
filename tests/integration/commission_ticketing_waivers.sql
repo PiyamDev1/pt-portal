@@ -1,9 +1,27 @@
 \set ON_ERROR_STOP on
 
-update public.employees
-set role_id = (select id from public.roles where name = 'Master Admin'),
-    is_active = true
-where id = '40000000-0000-0000-0000-000000000004';
+insert into public.roles (id, name, level)
+values ('10000000-0000-0000-0000-000000000004', 'Master Admin', 100)
+on conflict (name) do nothing;
+
+insert into auth.users (id, email)
+values ('40000000-0000-0000-0000-000000000004', 'master@example.test')
+on conflict (id) do nothing;
+
+insert into public.employees (id, full_name, email, role_id, location_id, is_active)
+select
+  '40000000-0000-0000-0000-000000000004',
+  'Commission Test Master Admin',
+  'master@example.test',
+  role.id,
+  location.id,
+  true
+from public.roles role
+cross join public.locations location
+where role.name = 'Master Admin'
+  and location.id = '30000000-0000-0000-0000-000000000001'
+on conflict (id) do update
+set role_id = excluded.role_id, is_active = true;
 
 do $commission_ticketing_waiver_assertions$
 declare
