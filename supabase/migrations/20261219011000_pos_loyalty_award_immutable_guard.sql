@@ -21,9 +21,11 @@ begin
         'service', 'pos', old.id
       );
     immutable_columns_match := (to_jsonb(new) - array[
-      'loyalty_mobile_user_id', 'loyalty_source_reference', 'loyalty_points_awarded'
+      'loyalty_mobile_user_id', 'loyalty_source_reference', 'loyalty_points_awarded',
+      'search_document'
     ]) is not distinct from (to_jsonb(old) - array[
-      'loyalty_mobile_user_id', 'loyalty_source_reference', 'loyalty_points_awarded'
+      'loyalty_mobile_user_id', 'loyalty_source_reference', 'loyalty_points_awarded',
+      'search_document'
     ]);
     select array_agg(new_value.key order by new_value.key)
     into changed_columns
@@ -31,7 +33,8 @@ begin
     join jsonb_each(to_jsonb(old)) as old_value(key, value) using (key)
     where new_value.value is distinct from old_value.value
       and new_value.key not in (
-        'loyalty_mobile_user_id', 'loyalty_source_reference', 'loyalty_points_awarded'
+        'loyalty_mobile_user_id', 'loyalty_source_reference', 'loyalty_points_awarded',
+        'search_document'
       );
     loyalty_award_matches := exists (
       select 1
