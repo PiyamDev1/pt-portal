@@ -9,6 +9,7 @@ declare
   loyalty_source_matches boolean;
   immutable_columns_match boolean;
   loyalty_award_matches boolean;
+  changed_columns text[];
 begin
   if tg_op = 'UPDATE' and tg_table_schema = 'public' and tg_table_name = 'pos_transactions' then
     loyalty_source_matches := old.loyalty_mobile_user_id is null
@@ -24,6 +25,14 @@ begin
     ]) is not distinct from (to_jsonb(old) - array[
       'loyalty_mobile_user_id', 'loyalty_source_reference', 'loyalty_points_awarded'
     ]);
+    select array_agg(new_value.key order by new_value.key)
+    into changed_columns
+    from jsonb_each(to_jsonb(new)) as new_value(key, value)
+    join jsonb_each(to_jsonb(old)) as old_value(key, value) using (key)
+    where new_value.value is distinct from old_value.value
+      and new_value.key not in (
+        'loyalty_mobile_user_id', 'loyalty_source_reference', 'loyalty_points_awarded'
+      );
     loyalty_award_matches := exists (
       select 1
       from public.customer_loyalty_awards award
@@ -44,10 +53,11 @@ begin
       using errcode = '55000',
         hint = 'POS_IMMUTABLE_HISTORY',
         detail = format(
-          'loyalty_source_matches=%s immutable_columns_match=%s loyalty_award_matches=%s',
+          'loyalty_source_matches=%s immutable_columns_match=%s loyalty_award_matches=%s changed_columns=%s',
           coalesce(loyalty_source_matches, false),
           coalesce(immutable_columns_match, false),
-          coalesce(loyalty_award_matches, false)
+          coalesce(loyalty_award_matches, false),
+          coalesce(changed_columns::text, '{}')
         );
   end if;
 

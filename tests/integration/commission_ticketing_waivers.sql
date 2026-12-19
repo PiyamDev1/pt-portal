@@ -87,5 +87,9 @@ begin
   then
     raise exception 'Commission ticketing-waiver capability is not ready';
   end if;
+
+  update public.employees
+  set is_active = false
+  where id = '40000000-0000-0000-0000-000000000004';
 end
 $commission_ticketing_waiver_assertions$;
