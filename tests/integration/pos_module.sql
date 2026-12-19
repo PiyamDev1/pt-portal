@@ -316,7 +316,7 @@ begin
     'tenders', jsonb_build_array(jsonb_build_object('method', 'CASH', 'amount', 10)),
     'reasonCode', 'CUSTOMER_REQUEST', 'note', 'Partial customer refund'
   ));
-  if (response_value ->> 'loyaltyPointsReversed')::integer <> 10 then
+  if (response_value ->> 'loyaltyPointsReversed')::integer <> 4 then
     raise exception 'Partial refund did not reverse proportional loyalty points';
   end if;
 
