@@ -34,15 +34,38 @@ export default async function SettingsPage() {
 
   const serviceSupabase = getServiceSupabaseClient()
 
-  // 2. Fetch Hierarchy Data in Parallel (Fast)
+  const roleKey = (role || '').trim().toLowerCase()
+  const canLoadStaffSettings = [
+    'admin',
+    'master admin',
+    'super admin',
+    'maintenance admin',
+  ].includes(roleKey)
+
+  // Staff and organization-wide settings data is read with the service client
+  // only after the signed-in user's database role has been resolved above.
+  // Non-admins receive empty collections and only their own department names.
   const [locations, departments, roles, employees, employeeDepartments] = await Promise.all([
-    supabase.from('locations').select('*').order('name'),
+    canLoadStaffSettings
+      ? serviceSupabase.from('locations').select('*').order('name')
+      : Promise.resolve({ data: [] }),
     serviceSupabase.from('departments').select('*').order('name'),
-    supabase.from('roles').select('*').order('level'), // Level 1 = Boss
-    supabase
-      .from('employees')
-      .select('id, full_name, email, role_id, department_id, location_id, manager_id, is_active'),
-    serviceSupabase.from('employee_departments').select('employee_id, department_id'),
+    canLoadStaffSettings
+      ? serviceSupabase.from('roles').select('*').order('level') // Level 1 = Boss
+      : Promise.resolve({ data: [] }),
+    canLoadStaffSettings
+      ? serviceSupabase
+          .from('employees')
+          .select(
+            'id, full_name, email, role_id, department_id, location_id, manager_id, is_active',
+          )
+      : Promise.resolve({ data: [] }),
+    canLoadStaffSettings
+      ? serviceSupabase.from('employee_departments').select('employee_id, department_id')
+      : serviceSupabase
+          .from('employee_departments')
+          .select('employee_id, department_id')
+          .eq('employee_id', userId),
   ])
 
   const departmentsByEmployee = new Map<string, string[]>()
@@ -66,6 +89,9 @@ export default async function SettingsPage() {
     .filter((department) => currentDepartmentIds.has(department.id))
     .map((department) => department.name)
     .filter((name): name is string => Boolean(name))
+  const visibleDepartments = canLoadStaffSettings
+    ? departments.data || []
+    : (departments.data || []).filter((department) => currentDepartmentIds.has(department.id))
   const normalizedRole = userRole.trim().toLowerCase()
   const hasAdminConsole = ['admin', 'master admin', 'maintenance admin', 'super admin'].includes(
     normalizedRole,
@@ -106,7 +132,7 @@ export default async function SettingsPage() {
             userRole={userRole}
             userDepartments={userDepartments}
             initialLocations={locations.data || []}
-            initialDepts={departments.data || []}
+            initialDepts={visibleDepartments}
             initialRoles={roles.data || []}
             initialEmployees={employeesWithDepartments}
           />

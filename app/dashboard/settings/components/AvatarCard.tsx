@@ -19,7 +19,7 @@ export function AvatarCard({ currentUser, loading, onUpload }: AvatarCardProps) 
     <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200 flex items-center gap-6">
       <div className="h-20 w-20 bg-slate-100 rounded-full flex items-center justify-center text-2xl font-bold text-slate-400 border-2 border-dashed border-slate-300 overflow-hidden relative">
         <Image
-          src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${currentUser.id}/avatar.png?t=${new Date().getTime()}`}
+          src={`${(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)}/storage/v1/object/public/avatars/${currentUser.id}/avatar.png?t=${new Date().getTime()}`}
           alt="Avatar"
           fill
           sizes="80px"

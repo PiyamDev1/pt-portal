@@ -55,15 +55,20 @@ export default function LoginPage() {
   }, [])
 
   // --- LOGIC: Validate Branch, Password Status & Redirect ---
-  const postLoginChecks = async (userId: string, accessToken?: string) => {
-    // 1. Check database for Account Status, Branch Code match AND Temporary Password Flag
-    const { data: employee, error: employeeError } = await supabase
-      .from('employees')
-      .select('is_active, is_temporary_password, locations(branch_code)')
-      .eq('id', userId)
-      .single()
+  const postLoginChecks = async (accessToken?: string) => {
+    // Read the minimum login profile through a user-verified server route so
+    // accidental RLS changes cannot make a valid staff account look missing.
+    const profileResponse = await fetch('/api/auth/staff-profile', { cache: 'no-store' })
+    const profilePayload = (await profileResponse.json()) as {
+      employee?: {
+        is_active?: boolean | null
+        is_temporary_password?: boolean | null
+        locations?: { branch_code?: string | null } | { branch_code?: string | null }[] | null
+      }
+    }
+    const employee = profilePayload.employee
 
-    if (employeeError || !employee) {
+    if (!profileResponse.ok || !employee) {
       await supabase.auth.signOut()
       throw new Error('Your staff account could not be verified. Contact your administrator.')
     }
@@ -131,7 +136,7 @@ export default function LoginPage() {
         if (cancelled) return
         if (session?.user) {
           existingSessionFound.current = true
-          await postLoginChecks(session.user.id, session.access_token)
+          await postLoginChecks(session.access_token)
           return
         }
       } catch (error: unknown) {
@@ -184,7 +189,7 @@ export default function LoginPage() {
       }).catch(() => undefined)
 
       try {
-        await postLoginChecks(result.user.id, result.session.access_token)
+        await postLoginChecks(result.session.access_token)
       } catch (error: unknown) {
         if (!controller.signal.aborted) {
           setErrorMsg(getErrorMessage(error, 'Unable to verify your staff account'))
@@ -233,7 +238,7 @@ export default function LoginPage() {
       })
       if (error || !data.user) throw error || new Error('Unable to establish your login session')
 
-      await postLoginChecks(data.user.id, data.session?.access_token)
+      await postLoginChecks(data.session?.access_token)
     } catch (err: unknown) {
       setErrorMsg(getErrorMessage(err, 'Login failed'))
       setLoading(false)
@@ -261,7 +266,7 @@ export default function LoginPage() {
           metadata: { flow: 'explicit' },
         }),
       }).catch(() => undefined)
-      await postLoginChecks(result.user.id, result.session.access_token)
+      await postLoginChecks(result.session.access_token)
     } catch (err: unknown) {
       await fetch('/api/auth/security-events', {
         method: 'POST',

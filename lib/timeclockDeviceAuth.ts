@@ -44,7 +44,7 @@ export async function authenticateTimeclockDevice(
   request: Request,
   options: AuthenticateDeviceOptions = {},
 ): Promise<DeviceAuthResult> {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) || !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
     return { authenticated: false, response: apiError('Server configuration error', 500) }
   }
 

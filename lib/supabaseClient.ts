@@ -17,9 +17,16 @@ let supabaseClient: SupabaseClient<LegacyDatabase> | null = null
  */
 export function getSupabaseClient() {
   if (!supabaseClient) {
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+
+    if (!supabaseUrl || !serviceKey) {
+      throw new Error('Supabase server client is not configured.')
+    }
+
     supabaseClient = createClient<LegacyDatabase>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      supabaseUrl,
+      serviceKey,
     )
   }
   return supabaseClient
@@ -41,8 +48,17 @@ export function getStrictSupabaseClient(): SupabaseClient<Database> {
  * Used in server components that need to respect RLS
  */
 export function getSupabaseAnonClient() {
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error('Supabase client is not configured.')
+  }
+
   return createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseUrl,
+    supabaseKey,
   )
 }

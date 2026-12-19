@@ -39,8 +39,8 @@ import {
   pickRoleName,
 } from '@/lib/timeclockAccess'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+const supabaseUrl = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!
+const serviceKey = (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)!
 const PAYLOAD_NAMESPACE = 'ptc1:'
 
 function generateNonce() {
@@ -80,7 +80,7 @@ function generateQrPayload(deviceId: string, secret: string): string {
 export async function POST(request: Request) {
   try {
     const cookieStore = await cookies()
-    const supabase = createServerClient(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    const supabase = createServerClient(supabaseUrl, (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!, {
       cookies: {
         getAll() {
           return cookieStore.getAll()

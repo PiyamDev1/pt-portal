@@ -31,8 +31,9 @@ Deploy schema before code when new routes require a table/function/marker. The L
 Required for the core portal/security boundary:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_URL`
+- `SUPABASE_SECRET_KEY`
 - `RATE_LIMIT_HASH_SECRET`
 - `NEXT_PUBLIC_SITE_URL`
 

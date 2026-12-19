@@ -29,8 +29,8 @@ const SQL_CREATE_TABLE = `
  */
 export async function ensureInstallmentsTableExists() {
   try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)
+    const key = (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
 
     if (!url || !key) {
       console.warn('Supabase not configured')
@@ -65,8 +65,8 @@ export async function createInstallmentRecords(
   numberOfTerms: number = 3,
 ) {
   try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)
+    const key = (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
 
     if (!url || !key) {
       console.warn('Supabase not configured')
@@ -122,8 +122,8 @@ export async function createDetailedInstallmentRecords(
   paymentFrequency?: string,
 ) {
   try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)
+    const key = (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
 
     if (!url || !key) {
       console.warn('Supabase not configured')

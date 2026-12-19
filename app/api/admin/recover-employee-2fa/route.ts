@@ -67,8 +67,8 @@ export async function POST(request: Request) {
 
   try {
     const admin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!,
+      (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)!,
       { auth: { autoRefreshToken: false, persistSession: false } },
     )
     const { data: employee, error: employeeError } = await admin

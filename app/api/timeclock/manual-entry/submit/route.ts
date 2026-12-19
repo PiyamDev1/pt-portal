@@ -36,8 +36,8 @@ const manualEntrySubmitBodySchema = z
   .object({ code: z.any().optional(), deviceId: z.any().optional() })
   .passthrough()
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+const supabaseUrl = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)!
+const serviceKey = (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)!
 const DUPLICATE_WINDOW_MS = 8_000
 
 function computeHash(material: string) {
@@ -57,7 +57,7 @@ function getUtcDayBounds(date: Date) {
 export async function POST(request: Request) {
   try {
     const cookieStore = await cookies()
-    const supabase = createServerClient(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    const supabase = createServerClient(supabaseUrl, (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!, {
       cookies: {
         getAll() {
           return cookieStore.getAll()
