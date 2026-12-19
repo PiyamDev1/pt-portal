@@ -18,8 +18,7 @@ export function getBrowserSupabaseClient(): SupabaseClient<Database> {
   if (!browserClient) {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const supabaseKey =
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
     if (!supabaseUrl || !supabaseKey) {
       throw new Error(
@@ -27,16 +26,12 @@ export function getBrowserSupabaseClient(): SupabaseClient<Database> {
       )
     }
 
-    browserClient = createBrowserClient<Database>(
-      supabaseUrl,
-      supabaseKey,
-      {
-        auth: {
-          experimental: { passkey: true },
-        },
-        isSingleton: true,
+    browserClient = createBrowserClient<Database>(supabaseUrl, supabaseKey, {
+      auth: {
+        experimental: { passkey: true },
       },
-    )
+      isSingleton: true,
+    })
   }
 
   return browserClient

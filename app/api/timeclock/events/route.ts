@@ -78,14 +78,19 @@ export async function GET(request: Request) {
     const adminSupabase = createClient(supabaseUrl, serviceKey)
 
     const cookieStore = await cookies()
-    const supabase = createServerClient(supabaseUrl, (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!, {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll()
+    const supabase = createServerClient(
+      supabaseUrl,
+      (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+      {
+        cookies: {
+          getAll() {
+            return cookieStore.getAll()
+          },
+          setAll() {},
         },
-        setAll() {},
       },
-    })
+    )
 
     const {
       data: { user: authUser },

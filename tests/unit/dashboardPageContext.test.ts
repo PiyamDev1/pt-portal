@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   getRouteSupabaseClient: vi.fn(),
+  getServiceSupabaseClient: vi.fn(),
   redirect: vi.fn((destination: string) => {
     throw new Error(`redirect:${destination}`)
   }),
@@ -9,6 +10,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/api/serverSupabase', () => ({
   getRouteSupabaseClient: mocks.getRouteSupabaseClient,
+}))
+
+vi.mock('@/lib/api/serviceSupabase', () => ({
+  getServiceSupabaseClient: mocks.getServiceSupabaseClient,
 }))
 
 vi.mock('next/navigation', () => ({
@@ -41,6 +46,8 @@ describe('loadDashboardPageContext', () => {
     })
     const eq = vi.fn(() => ({ single }))
     const select = vi.fn(() => ({ eq }))
+    const serviceFrom = vi.fn(() => ({ select }))
+    mocks.getServiceSupabaseClient.mockReturnValue({ from: serviceFrom })
     const supabase = {
       auth: {
         getUser: vi.fn().mockResolvedValue({
@@ -54,7 +61,7 @@ describe('loadDashboardPageContext', () => {
           error: null,
         }),
       },
-      from: vi.fn(() => ({ select })),
+      from: vi.fn(),
     }
     mocks.getRouteSupabaseClient.mockResolvedValue(supabase)
 
@@ -74,7 +81,8 @@ describe('loadDashboardPageContext', () => {
         appointments_enabled: true,
       },
     })
-    expect(supabase.from).toHaveBeenCalledWith('employees')
+    expect(supabase.from).not.toHaveBeenCalled()
+    expect(serviceFrom).toHaveBeenCalledWith('employees')
     expect(select).toHaveBeenCalledWith(
       'email, full_name, roles(name), locations(id, name, branch_code, timezone, appointments_enabled)',
     )
@@ -96,6 +104,7 @@ describe('loadDashboardPageContext', () => {
     await expect(loadDashboardPageContext()).rejects.toThrow('redirect:/login')
     expect(mocks.redirect).toHaveBeenCalledWith('/login')
     expect(supabase.from).not.toHaveBeenCalled()
+    expect(mocks.getServiceSupabaseClient).not.toHaveBeenCalled()
   })
 
   it('uses the authenticated display name when the employee profile has no name', async () => {
@@ -104,6 +113,7 @@ describe('loadDashboardPageContext', () => {
     })
     const eq = vi.fn(() => ({ single }))
     const select = vi.fn(() => ({ eq }))
+    mocks.getServiceSupabaseClient.mockReturnValue({ from: vi.fn(() => ({ select })) })
     const supabase = {
       auth: {
         getUser: vi.fn().mockResolvedValue({
@@ -116,7 +126,7 @@ describe('loadDashboardPageContext', () => {
           error: null,
         }),
       },
-      from: vi.fn(() => ({ select })),
+      from: vi.fn(),
     }
     mocks.getRouteSupabaseClient.mockResolvedValue(supabase)
 

@@ -261,6 +261,22 @@ working.
 **Errors:** `400` invalid/weak password or provider rejection; `401` unauthenticated; `403` current
 password incorrect; `429` limited; `500` employee flag/database/internal failure.
 
+### GET `/api/auth/staff-profile`
+
+Returns the signed-in employee's active status, temporary-password flag, and branch code for login
+checks.
+
+**Access:** Valid Supabase session; the route returns only the employee whose ID matches the session.
+
+**Input:** No path, query, or body fields beyond the session cookies.
+
+**Success:** `200` `{ "employee": { "is_active": boolean, "is_temporary_password": boolean,
+"locations": { "branch_code": string|null } | { "branch_code": string|null }[] | null } }` with
+private no-store caching. Read-only and safe to repeat.
+
+**Errors:** `401` unauthenticated; `403` no matching active staff profile; `503` profile lookup
+failed.
+
 ## Administration
 
 ### GET `/api/admin/approval-requests`

@@ -279,6 +279,22 @@ updated; a changed status appends history and attempts receipt generation.
 **Errors:** `401`/`403` session failure; `500` missing application, unresolved
 pricing, malformed legacy input, or database failure.
 
+### POST `/api/passports/gb/update-status`
+
+Updates a GB passport status and records its history and receipt side effects.
+
+**Access:** Active staff session; the authenticated employee is recorded as the status-change actor.
+
+**Input:** JSON, maximum 16 KiB: `id` (required trimmed string, 1–200 characters), `status`
+(required trimmed string, 1–100 characters), and `notes` (optional string, maximum 2,000
+characters). Unknown fields are ignored.
+
+**Success:** `200 { updatedPassportId, status }`. Repeating the current status returns success
+without adding history or generating another receipt.
+
+**Errors:** `400` invalid body; `401`/`403` session failure; `404` application not found; `500`
+lookup or status update failure.
+
 ## Pakistani passport applications and drafts
 
 ### POST `/api/passports/pak/add-application`

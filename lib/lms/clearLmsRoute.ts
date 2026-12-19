@@ -41,7 +41,10 @@ export function createClearLmsPostHandler({ rateLimitScope, successPayload }: Cl
       const verificationResponse = await verifyLmsDestructiveAction(access, body)
       if (verificationResponse) return verificationResponse
 
-      if (!(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) || !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+      if (
+        !(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) ||
+        !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
+      ) {
         return apiError('Supabase not configured', 500)
       }
 

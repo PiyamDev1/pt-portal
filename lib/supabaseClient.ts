@@ -24,10 +24,7 @@ export function getSupabaseClient() {
       throw new Error('Supabase server client is not configured.')
     }
 
-    supabaseClient = createClient<LegacyDatabase>(
-      supabaseUrl,
-      serviceKey,
-    )
+    supabaseClient = createClient<LegacyDatabase>(supabaseUrl, serviceKey)
   }
   return supabaseClient
 }
@@ -51,14 +48,12 @@ export function getSupabaseAnonClient() {
   const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabaseKey =
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
   if (!supabaseUrl || !supabaseKey) {
     throw new Error('Supabase client is not configured.')
   }
 
-  return createClient<Database>(
-    supabaseUrl,
-    supabaseKey,
-  )
+  return createClient<Database>(supabaseUrl, supabaseKey)
 }

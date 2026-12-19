@@ -216,7 +216,7 @@ export default function PageHeader({
     : 'U'
 
   const avatarUrl = userId
-    ? `${(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)}/storage/v1/object/public/avatars/${userId}/avatar.png`
+    ? `${process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${userId}/avatar.png`
     : null
 
   const pageMenu = PAGE_MENU_ITEMS.find((menu) => pathname.startsWith(menu.match))

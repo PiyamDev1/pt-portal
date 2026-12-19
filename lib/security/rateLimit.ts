@@ -42,7 +42,10 @@ export function getClientIp(request: Request) {
 }
 
 function hashIdentity(value: string) {
-  const pepper = process.env.RATE_LIMIT_HASH_SECRET || (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
+  const pepper =
+    process.env.RATE_LIMIT_HASH_SECRET ||
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!pepper) throw new Error('Rate-limit hashing secret is not configured')
   return createHash('sha256').update(`${pepper}:${value}`).digest('hex')
 }

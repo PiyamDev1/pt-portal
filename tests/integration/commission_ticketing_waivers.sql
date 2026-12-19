@@ -36,7 +36,7 @@ begin
   event_row_id := (append_result ->> 'id')::uuid;
 
   process_result := public.commission_process_shadow_2026082902(
-    '40000000-0000-0000-0000-000000000002',
+    '40000000-0000-0000-0000-000000000004',
     100,
     'commission-ticketing-waiver-run-0001'
   );

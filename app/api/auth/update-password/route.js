@@ -67,8 +67,8 @@ export async function POST(request) {
     // Reauthenticate on the server. A browser-side password check alone can be
     // bypassed by calling this route directly with a stolen session cookie.
     const reauthClient = createClient(
-      (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL),
-      (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+      process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
       { auth: { autoRefreshToken: false, persistSession: false } },
     )
     const { error: reauthError } = await reauthClient.auth.signInWithPassword({
@@ -89,8 +89,8 @@ export async function POST(request) {
 
     // Initialize service client inside the function
     const supabaseAdmin = createClient(
-      (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL),
-      (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY),
+      process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY,
     )
 
     // Server-side password strength validation

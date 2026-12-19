@@ -40,7 +40,10 @@ export async function POST(request: Request): Promise<Response> {
     )
     if (bodyError || !body) return apiError(bodyError || 'Invalid request payload', 400)
 
-    if (!(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) || !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+    if (
+      !(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL) ||
+      !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
+    ) {
       return apiError('Supabase not configured', 500)
     }
 

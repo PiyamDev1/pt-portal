@@ -5,7 +5,7 @@ begin
   if (public.pos_schema_status() ->> 'ready')::boolean is not true then
     raise exception 'POS capability is not ready';
   end if;
-  if (public.pos_schema_status() ->> 'version')::bigint <> 2026090904 then
+  if (public.pos_schema_status() ->> 'version')::bigint <> 2026121901 then
     raise exception 'Unexpected POS capability version';
   end if;
   if not (select relrowsecurity and relforcerowsecurity from pg_class where oid = 'public.pos_transactions'::regclass) then

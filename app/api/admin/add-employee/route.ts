@@ -240,8 +240,10 @@ export async function POST(request: Request) {
     if (bodyError || !body) return fail(bodyError || 'Invalid request payload', 400)
 
     const missingEnv: string[] = []
-    if (!(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL)) missingEnv.push('NEXT_PUBLIC_SUPABASE_URL')
-    if (!(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)) missingEnv.push('SUPABASE_SERVICE_ROLE_KEY')
+    if (!(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL))
+      missingEnv.push('NEXT_PUBLIC_SUPABASE_URL')
+    if (!(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY))
+      missingEnv.push('SUPABASE_SERVICE_ROLE_KEY')
     const mailgunApiKey = process.env.MAILGUN_API_KEY || ''
     const mailgunDomain = process.env.MAILGUN_DOMAIN || ''
     if (!mailgunApiKey) missingEnv.push('MAILGUN_API_KEY')
