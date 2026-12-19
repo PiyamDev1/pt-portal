@@ -207,7 +207,7 @@ begin
 
   begin
     perform public.pos_post_transaction_v1(agent, 'pos-test-refund-bypass-0001', jsonb_build_object(
-      'shiftId', shift_id_value, 'catalogueKey', 'ticketing', 'direction', 'OUT',
+      'shiftId', shift_id_value, 'catalogueKey', 'general-expense', 'direction', 'OUT',
       'outgoingType', 'REFUND', 'totalAmount', 10, 'customerName', 'Refund bypass',
       'source', jsonb_build_object('type', 'TICKETING', 'recordId', 'ticket-refund-1'),
       'tenders', jsonb_build_array(jsonb_build_object('method', 'CASH', 'amount', 10))
