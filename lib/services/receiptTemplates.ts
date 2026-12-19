@@ -63,7 +63,9 @@ export function buildReceiptPlainText(receipt: GeneratedReceipt) {
           `- Payment: ${receipt.payment.status || 'unknown'}`,
           `- Amount taken: ${formatCurrency(receipt.payment.amountTaken, receipt.pricing.currency)}`,
           ...(receipt.payment.amountOver !== null
-            ? [`- Amount over: ${formatCurrency(receipt.payment.amountOver, receipt.pricing.currency)}`]
+            ? [
+                `- Amount over: ${formatCurrency(receipt.payment.amountOver, receipt.pricing.currency)}`,
+              ]
             : []),
           ...(receipt.payment.note ? [`- Payment note: ${receipt.payment.note}`] : []),
         ]

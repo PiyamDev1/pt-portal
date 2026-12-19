@@ -33,6 +33,12 @@ export type GeneratedReceipt = {
     salePrice: number | null
     currency: string
   }
+  payment?: {
+    status: 'unknown' | 'not_taken' | 'taken' | 'refunded' | null
+    amountTaken: number | null
+    amountOver: number | null
+    note: string | null
+  }
   generatedAt: string
   generatedBy: string | null
   companyName: string

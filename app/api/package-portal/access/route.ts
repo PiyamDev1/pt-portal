@@ -78,8 +78,8 @@ export async function POST(request: NextRequest) {
     !data.document_access_enabled ||
     !data.document_access_token ||
     expired ||
-    !namesMatch(storedLastName, lastName) &&
-      !packagePortalSurnameMatches(lastName, data.customer_name, data.customer_access_last_name)
+    (!namesMatch(storedLastName, lastName) &&
+      !packagePortalSurnameMatches(lastName, data.customer_name, data.customer_access_last_name))
   ) {
     await supabase.from('travel_package_portal_access_attempts').insert({
       ip_hash: ipHash,

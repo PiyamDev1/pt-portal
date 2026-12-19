@@ -278,10 +278,15 @@ export default function RowItem({
             {(pp.payment_status && pp.payment_status !== 'unknown') || pp.payment_amount != null ? (
               <div className="rounded-lg border border-emerald-100 bg-emerald-50 px-2 py-1.5 text-[10px] font-semibold text-emerald-800">
                 <div>
-                  Payment: {pp.payment_status === 'taken' ? 'Taken' : pp.payment_status || 'Recorded'}
+                  Payment:{' '}
+                  {pp.payment_status === 'taken' ? 'Taken' : pp.payment_status || 'Recorded'}
                 </div>
-                {pp.payment_amount != null && <div>Amount recorded: £{Number(pp.payment_amount).toFixed(2)}</div>}
-                {pp.payment_note && <div className="mt-0.5 whitespace-pre-wrap">{pp.payment_note}</div>}
+                {pp.payment_amount != null && (
+                  <div>Amount recorded: £{Number(pp.payment_amount).toFixed(2)}</div>
+                )}
+                {pp.payment_note && (
+                  <div className="mt-0.5 whitespace-pre-wrap">{pp.payment_note}</div>
+                )}
               </div>
             ) : null}
             {pp.speed === 'Executive' ? (

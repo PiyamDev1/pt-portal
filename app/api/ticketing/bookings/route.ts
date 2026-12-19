@@ -305,10 +305,7 @@ export async function GET(request: NextRequest) {
   }
 
   const [bookingsResult, policyResult] = await Promise.all([
-    query
-      .order('updated_at', { ascending: false })
-      .order('id', { ascending: false })
-      .limit(500),
+    query.order('updated_at', { ascending: false }).order('id', { ascending: false }).limit(500),
     supabase
       .from('ticketing_staff_family_policy')
       .select('change_admin_fee_gbp')

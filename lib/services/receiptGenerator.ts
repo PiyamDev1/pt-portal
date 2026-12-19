@@ -296,9 +296,7 @@ async function resolvePkPassportData(serviceRecordId: string): Promise<ResolvedS
       .join(' / '),
     costPrice: toNumeric(pricing?.cost_price),
     salePrice,
-    ...(data.payment_status !== 'unknown' ||
-    paymentAmount !== null ||
-    Boolean(data.payment_note)
+    ...(data.payment_status !== 'unknown' || paymentAmount !== null || Boolean(data.payment_note)
       ? { payment }
       : {}),
   }

@@ -30,33 +30,12 @@ jobs:
       - name: Authenticate Supabase CLI
         run: npx --yes supabase@latest login --token "${{ secrets.SUPABASE_ACCESS_TOKEN }}"
 
-      - name: Stage the reviewed migration history
+      - name: Stage the follow-up migration
         run: |
           mkdir -p .ims-followup-stage
           mv supabase/migrations .ims-followup-stage/all-migrations
           mkdir -p supabase/migrations
-          for version in \
-            20260831000800 \
-            20260831000801 \
-            20260831000900 \
-            20260831001000 \
-            20260831001100 \
-            20260831001200 \
-            20260831001300 \
-            20260902000100 \
-            20260902000200 \
-            20260908214024 \
-            20260925184500 \
-            20260925193000 \
-            20260925201500 \
-            20260925201501 \
-            20260925201502 \
-            20260926163649 \
-            20260926171556 \
-            20260927090000 \
-            20261219040000; do
-            cp .ims-followup-stage/all-migrations/"${version}"_*.sql supabase/migrations/
-          done
+          cp .ims-followup-stage/all-migrations/20261219040000_ims_followup_features.sql supabase/migrations/
 
       - name: Link production project
         env:

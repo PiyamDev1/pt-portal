@@ -1548,12 +1548,15 @@ Please enter the access code and accept the data handling terms before downloadi
     setIsPreparingCustomerAccess(true)
     setCustomerAccessError('')
     try {
-      const response = await fetch(`/api/travel-packages/${encodeURIComponent(packageId)}/documents/access`, {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ enabled: true }),
-      })
+      const response = await fetch(
+        `/api/travel-packages/${encodeURIComponent(packageId)}/documents/access`,
+        {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: true }),
+        },
+      )
       const result = (await response.json().catch(() => ({}))) as { error?: string }
       if (!response.ok) throw new Error(result.error || 'Could not enable customer portal access')
       return true
@@ -2786,7 +2789,9 @@ Please enter the access code and accept the data handling terms before downloadi
                           className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#8b1e2d] px-3 text-sm font-black text-white transition hover:bg-[#741827]"
                         >
                           <Copy className="h-4 w-4" />
-                          {isPreparingCustomerAccess ? 'Enabling portal access…' : 'Copy customer details'}
+                          {isPreparingCustomerAccess
+                            ? 'Enabling portal access…'
+                            : 'Copy customer details'}
                         </button>
                       </div>
                     </section>

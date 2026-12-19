@@ -28,11 +28,12 @@ export function packagePortalSurnameMatches(
 ) {
   const suppliedSurname = normalizeSurname(submitted)
   if (!suppliedSurname) return false
-  const candidates = [customerName, configuredLastName].flatMap((value) => {
-    if (typeof value !== 'string' || !value.trim()) return []
-    const words = value.trim().split(/\s+/)
-    return [value, words.at(-1)]
-  })
+  const candidates = [customerName, configuredLastName]
+    .flatMap((value) => {
+      if (typeof value !== 'string' || !value.trim()) return []
+      const words = value.trim().split(/\s+/)
+      return [value, words.at(-1)]
+    })
     .map(normalizeSurname)
     .filter(Boolean)
   return candidates.includes(suppliedSurname)
