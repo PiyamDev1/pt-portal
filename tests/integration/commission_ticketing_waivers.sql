@@ -1,5 +1,10 @@
 \set ON_ERROR_STOP on
 
+update public.employees
+set role_id = (select id from public.roles where name = 'Master Admin'),
+    is_active = true
+where id = '40000000-0000-0000-0000-000000000004';
+
 do $commission_ticketing_waiver_assertions$
 declare
   append_result jsonb;

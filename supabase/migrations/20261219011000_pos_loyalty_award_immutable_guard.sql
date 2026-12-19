@@ -28,7 +28,7 @@ begin
       where award.mobile_user_id = new.loyalty_mobile_user_id
         and award.source_reference = new.loyalty_source_reference
         and award.points = new.loyalty_points_awarded
-        and award.state = 'available'
+        and award.state in ('pending', 'available')
     )
   then
     return new;
