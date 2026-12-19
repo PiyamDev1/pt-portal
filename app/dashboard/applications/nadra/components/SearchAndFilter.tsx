@@ -86,6 +86,7 @@ export default function SearchAndFilter({
             <option value="Under Process">Under Process</option>
             <option value="Completed">Completed</option>
             <option value="Cancelled">Cancelled</option>
+            <option value="Refunded due to agent error">Refunded due to agent error</option>
           </select>
         </div>
         <div className="w-full md:w-40">

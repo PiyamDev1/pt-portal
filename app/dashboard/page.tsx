@@ -13,7 +13,6 @@ import Link from 'next/link'
 import { LayoutDashboard } from 'lucide-react'
 import PageHeader from '@/app/components/PageHeader.client'
 import DashboardClientWrapper from './client-wrapper'
-import { DashboardAttentionQueue } from './DashboardAttentionQueue'
 import { DashboardModuleIcon } from './DashboardModuleIcon'
 import { BackupCodesReminder } from './lms/components/BackupCodesReminder'
 import { DashboardModulesClient } from './DashboardModulesClient'
@@ -27,18 +26,14 @@ import {
 import { getServiceSupabaseClient } from '@/lib/api/serviceSupabase'
 import { loadEmployeeDepartmentNames } from '@/lib/auth/departmentMemberships'
 import { loadDashboardPageContext } from '@/lib/dashboard/pageContext'
-import { loadDashboardWorkQueue } from '@/lib/dashboard/workQueue.server'
-import type { DashboardWorkQueue } from '@/lib/dashboard/workQueue'
 
 const MOBILE_PRIMARY_IDS = new Set(['timeclock', 'hrms-transfer'])
 function MobileDashboard({
   modules,
   userName,
-  workQueue,
 }: {
   modules: DashboardModule[]
   userName?: string | null
-  workQueue: DashboardWorkQueue
 }) {
   const primaryModules = modules.filter((moduleItem) => MOBILE_PRIMARY_IDS.has(moduleItem.id))
   const workspaceModules = modules.filter((moduleItem) => !MOBILE_PRIMARY_IDS.has(moduleItem.id))
@@ -60,10 +55,6 @@ function MobileDashboard({
         <p className="mt-3 text-sm leading-5 text-red-50/85">
           Open a workspace quickly, or pin your most-used pages to the navigation bar.
         </p>
-      </div>
-
-      <div className="mt-6">
-        <DashboardAttentionQueue queue={workQueue} />
       </div>
 
       <div className="mt-6">
@@ -137,13 +128,11 @@ function DesktopDashboard({
   userName,
   roleName,
   branchName,
-  workQueue,
 }: {
   modules: DashboardModule[]
   userName?: string | null
   roleName?: string | null
   branchName?: string | null
-  workQueue: DashboardWorkQueue
 }) {
   return (
     <section className="platform-desktop-only space-y-5">
@@ -176,7 +165,6 @@ function DesktopDashboard({
         </div>
         <div className="space-y-5">
           <NoticeBoardClient showMobilePopup={false} />
-          <DashboardAttentionQueue queue={workQueue} compact />
         </div>
       </div>
     </section>
@@ -184,7 +172,7 @@ function DesktopDashboard({
 }
 
 export default async function Dashboard() {
-  const { supabase, userId, employeeName, role, location } = await loadDashboardPageContext()
+  const { userId, employeeName, role, location } = await loadDashboardPageContext()
   const serviceSupabase = getServiceSupabaseClient()
   const [{ data: canManageCommission }, { departmentNames }] = await Promise.all([
     serviceSupabase.rpc('commission_actor_can_manage_2026082901', {
@@ -198,17 +186,6 @@ export default async function Dashboard() {
       (moduleItem.id !== 'commissions' &&
         canAccessDashboardModule(moduleItem, role, departmentNames)),
   )
-  const workQueue = await loadDashboardWorkQueue({
-    userSupabase: supabase,
-    serviceSupabase,
-    visibleModuleIds: visibleModules.map((moduleItem) => moduleItem.id),
-    employeeId: userId,
-    locationId: location?.id || null,
-    locationName: location?.name || null,
-    locationTimezone: location?.timezone || null,
-    roleName: role || '',
-  })
-
   return (
     <DashboardClientWrapper>
       <div className="min-h-screen bg-[#f5f5f5]">
@@ -216,13 +193,12 @@ export default async function Dashboard() {
 
         <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
           <BackupCodesReminder userId={userId} />
-          <MobileDashboard modules={visibleModules} userName={employeeName} workQueue={workQueue} />
+          <MobileDashboard modules={visibleModules} userName={employeeName} />
           <DesktopDashboard
             modules={visibleModules}
             userName={employeeName}
             roleName={role}
             branchName={location?.name}
-            workQueue={workQueue}
           />
           <NoticeBoardClient showDesktopRail={false} />
         </main>

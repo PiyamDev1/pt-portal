@@ -66,6 +66,7 @@ export async function GET(request: Request) {
         `
         id,
         new_status,
+        details,
         changed_at,
         employees ( full_name )
       `,
@@ -82,7 +83,7 @@ export async function GET(request: Request) {
         status: item.new_status,
         changed_by: employee?.full_name || 'System',
         date: item.changed_at,
-        description: `Status changed to ${item.new_status}`,
+        description: item.details || `Status changed to ${item.new_status}`,
       }
     })
 

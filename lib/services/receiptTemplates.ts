@@ -58,6 +58,16 @@ export function buildReceiptPlainText(receipt: GeneratedReceipt) {
     `- Cost Price: ${formatCurrency(receipt.pricing.costPrice, receipt.pricing.currency)}`,
     `- Sale Price: ${formatCurrency(receipt.pricing.salePrice, receipt.pricing.currency)}`,
     `- Currency: ${receipt.pricing.currency || RECEIPT_DEFAULT_CURRENCY}`,
+    ...(receipt.serviceType === 'pk_passport' && receipt.payment
+      ? [
+          `- Payment: ${receipt.payment.status || 'unknown'}`,
+          `- Amount taken: ${formatCurrency(receipt.payment.amountTaken, receipt.pricing.currency)}`,
+          ...(receipt.payment.amountOver !== null
+            ? [`- Amount over: ${formatCurrency(receipt.payment.amountOver, receipt.pricing.currency)}`]
+            : []),
+          ...(receipt.payment.note ? [`- Payment note: ${receipt.payment.note}`] : []),
+        ]
+      : []),
     '------------------------------',
   ]
 

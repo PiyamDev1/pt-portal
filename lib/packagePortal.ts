@@ -10,6 +10,34 @@ export function normalizePackagePortalReference(value: unknown) {
   return /^[A-Z0-9]{6}$/.test(normalized) ? `PT-${normalized}` : normalized
 }
 
+function normalizeSurname(value: unknown) {
+  return typeof value === 'string'
+    ? value
+        .trim()
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^\p{L}'-]/gu, '')
+    : ''
+}
+
+export function packagePortalSurnameMatches(
+  submitted: unknown,
+  customerName: unknown,
+  configuredLastName: unknown,
+) {
+  const suppliedSurname = normalizeSurname(submitted)
+  if (!suppliedSurname) return false
+  const candidates = [customerName, configuredLastName].flatMap((value) => {
+    if (typeof value !== 'string' || !value.trim()) return []
+    const words = value.trim().split(/\s+/)
+    return [value, words.at(-1)]
+  })
+    .map(normalizeSurname)
+    .filter(Boolean)
+  return candidates.includes(suppliedSurname)
+}
+
 export function createPublicPackageDocument(
   document: TravelPackageDocument,
   signedUrl: string,

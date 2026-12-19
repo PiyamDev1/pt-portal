@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 import { apiError, apiOk } from '@/lib/api/http'
 import { jsonObjectBodySchema, parseBodyWithSchema } from '@/lib/api/request'
 import { getServiceSupabaseClient } from '@/lib/api/serviceSupabase'
-import { normalizePackagePortalReference } from '@/lib/packagePortal'
+import { normalizePackagePortalReference, packagePortalSurnameMatches } from '@/lib/packagePortal'
 import { enforceRateLimit, getClientIp } from '@/lib/security/rateLimit'
 
 function normalizeLastName(value: unknown) {
@@ -78,7 +78,8 @@ export async function POST(request: NextRequest) {
     !data.document_access_enabled ||
     !data.document_access_token ||
     expired ||
-    !namesMatch(storedLastName, lastName)
+    !namesMatch(storedLastName, lastName) &&
+      !packagePortalSurnameMatches(lastName, data.customer_name, data.customer_access_last_name)
   ) {
     await supabase.from('travel_package_portal_access_attempts').insert({
       ip_hash: ipHash,

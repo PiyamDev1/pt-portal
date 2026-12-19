@@ -42,6 +42,12 @@ type ResolvedSourceData = {
   costPrice: number | null
   salePrice: number | null
   currency?: string | null
+  payment?: {
+    status: 'unknown' | 'not_taken' | 'taken' | 'refunded' | null
+    amountTaken: number | null
+    amountOver: number | null
+    note: string | null
+  }
 }
 
 export interface GeneratedReceipt {
@@ -67,6 +73,12 @@ export interface GeneratedReceipt {
     salePrice: number | null
     currency: string
   }
+  payment?: {
+    status: 'unknown' | 'not_taken' | 'taken' | 'refunded' | null
+    amountTaken: number | null
+    amountOver: number | null
+    note: string | null
+  }
   generatedAt: string
   generatedBy: string | null
   companyName: string
@@ -86,6 +98,7 @@ function getSupabaseAdminClient() {
 }
 
 function toNumeric(value: unknown) {
+  if (value === null || value === undefined || value === '') return null
   const n = Number(value)
   return Number.isFinite(n) ? n : null
 }
@@ -225,6 +238,9 @@ async function resolvePkPassportData(serviceRecordId: string): Promise<ResolvedS
       category,
       speed,
       page_count,
+      payment_status,
+      payment_amount,
+      payment_note,
       applications(tracking_number),
       applicants(first_name, last_name, phone_number, email)
     `,
@@ -252,6 +268,17 @@ async function resolvePkPassportData(serviceRecordId: string): Promise<ResolvedS
     .limit(1)
     .maybeSingle()
 
+  const salePrice = toNumeric(pricing?.sale_price)
+  const paymentAmount = toNumeric(data.payment_amount)
+  const payment = {
+    status: data.payment_status,
+    amountTaken: paymentAmount,
+    amountOver:
+      paymentAmount !== null && salePrice !== null
+        ? Math.max(0, Math.round((paymentAmount - salePrice) * 100) / 100)
+        : null,
+    note: data.payment_note,
+  }
   return {
     applicationId: data.application_id,
     applicantId: data.applicant_id,
@@ -268,7 +295,12 @@ async function resolvePkPassportData(serviceRecordId: string): Promise<ResolvedS
       .filter(Boolean)
       .join(' / '),
     costPrice: toNumeric(pricing?.cost_price),
-    salePrice: toNumeric(pricing?.sale_price),
+    salePrice,
+    ...(data.payment_status !== 'unknown' ||
+    paymentAmount !== null ||
+    Boolean(data.payment_note)
+      ? { payment }
+      : {}),
   }
 }
 
@@ -440,6 +472,7 @@ export async function generateReceipt(params: GenerateReceiptParams): Promise<Ge
       salePrice: source.salePrice,
       currency: source.currency || RECEIPT_DEFAULT_CURRENCY,
     },
+    ...(source.payment ? { payment: source.payment } : {}),
     generatedAt,
     generatedBy: params.generatedBy || null,
     companyName: RECEIPT_COMPANY_NAME,

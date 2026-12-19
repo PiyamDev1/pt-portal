@@ -270,8 +270,13 @@ function ledgerItem(
   if (!booking || booking.archived_at || !airline || !location?.timezone || !attribution)
     return null
 
+  const isAttributedAssistant = attribution.assistantEmployees.some(
+    (employee) => employee.id === actorEmployeeId,
+  )
   const salePriceVisible =
-    canManageRecords || attribution.responsibleEmployee.id === actorEmployeeId
+    canManageRecords ||
+    attribution.responsibleEmployee.id === actorEmployeeId ||
+    isAttributedAssistant
   const fares: TicketingLedgerFare[] = (row.ticket_passenger_fare_lines || []).map((fare) => ({
     passengerType: fare.passenger_type,
     quantity: fare.quantity,
@@ -603,7 +608,9 @@ export async function GET(request: NextRequest) {
     .filter((item): item is TicketingLedgerItem => Boolean(item))
     .filter(
       (item) =>
-        canManageAttribution || item.responsibleEmployee.id === access.employee.id,
+        canManageAttribution ||
+        item.responsibleEmployee.id === access.employee.id ||
+        item.assistantEmployees.some((employee) => employee.id === access.employee.id),
     )
   const airlines = ((airlinesResult.data || []) as AirlineRow[]).map(airlineOption)
   const employee = employeeResult.data as unknown as EmployeeLocationRow | null

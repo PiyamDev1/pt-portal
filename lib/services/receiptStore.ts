@@ -79,7 +79,7 @@ export async function persistGeneratedReceipt({
     const supabase = getSupabaseAdminClient()
     const { data: existing, error: existingError } = await supabase
       .from('generated_receipts')
-      .select('payload')
+      .select('id, payload')
       .eq('service_type', receipt.serviceType)
       .eq('service_record_id', serviceRecordId)
       .eq('receipt_type', receipt.receiptType)
@@ -92,9 +92,53 @@ export async function persistGeneratedReceipt({
     }
     if (existing) {
       const storedReceipt = readStoredReceiptPayload(existing.payload)
-      return storedReceipt
-        ? { persisted: true, receipt: storedReceipt }
-        : { persisted: false, reason: 'stored receipt payload is invalid' }
+      if (!storedReceipt) return { persisted: false, reason: 'stored receipt payload is invalid' }
+
+      const receiptDetails = (value: GeneratedReceipt) =>
+        JSON.stringify({
+          applicationId: value.applicationId,
+          applicantId: value.applicantId,
+          applicantName: value.applicantName,
+          familyHeadName: value.familyHeadName,
+          contactNumber: value.contactNumber,
+          serviceName: value.serviceName,
+          processingSpeed: value.processingSpeed,
+          phone: value.phone,
+          email: value.email,
+          serviceType: value.serviceType,
+          receiptType: value.receiptType,
+          trackingNumber: value.trackingNumber,
+          applicationPin: value.applicationPin,
+          pricing: value.pricing,
+          payment: value.payment,
+        })
+
+      if (receiptDetails(storedReceipt) === receiptDetails(receipt)) {
+        return { persisted: true, receipt: storedReceipt }
+      }
+
+      // Refresh the persisted snapshot when application data or pricing changed.
+      // Share state remains attached to the receipt row.
+      const { data: updated, error: updateError } = await supabase
+        .from('generated_receipts')
+        .update({
+          application_id: receipt.applicationId,
+          applicant_id: receipt.applicantId,
+          tracking_number: receipt.trackingNumber,
+          receipt_pin: receipt.receiptPin,
+          generated_by: receipt.generatedBy,
+          generated_at: receipt.generatedAt,
+          payload: receipt,
+        })
+        .eq('id', existing.id)
+        .select('payload')
+        .single()
+
+      if (updateError) return { persisted: false, reason: toReason(updateError) }
+      const updatedReceipt = readStoredReceiptPayload(updated?.payload)
+      return updatedReceipt
+        ? { persisted: true, receipt: updatedReceipt }
+        : { persisted: false, reason: 'updated receipt payload is invalid' }
     }
 
     const { data: inserted, error: insertError } = await supabase

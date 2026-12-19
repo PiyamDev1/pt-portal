@@ -13,6 +13,7 @@ import EditModal from './components/EditModal'
 import HistoryModal from './components/HistoryModal'
 import ArrivalModal from './components/ArrivalModal'
 import NotesModal from './components/NotesModal'
+import StatusRemarkDialog from '@/app/components/StatusRemarkDialog'
 import NewApplicationForm from './components/NewApplicationForm'
 import PassportsToolbar from './components/PassportsToolbar'
 import ReceiptViewerModal from '@/app/dashboard/applications/components/ReceiptViewerModal'
@@ -80,6 +81,12 @@ export default function PakPassportClient({
   const [noteReadSignatures, setNoteReadSignatures] = useState<Record<string, string>>({})
   const [receiptViewerOpen, setReceiptViewerOpen] = useState(false)
   const [activeReceipt, setActiveReceipt] = useState<GeneratedReceipt | null>(null)
+  const [pendingStatusUpdate, setPendingStatusUpdate] = useState<{
+    recordId: string
+    status: string
+    data: PakUpdateRecordPayload
+  } | null>(null)
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
 
   // Form Data
   const [formErrors, setFormErrors] = useState<PakApplicationFormErrors>({})
@@ -278,13 +285,30 @@ export default function PakPassportClient({
 
   // --- ACTIONS ---
   const handleUpdateRecord = async (id: string, data: PakUpdateRecordPayload) => {
-    // This is used by RowItem to save Passport #, Collection status, etc.
-    const result = await pakPassportApi.updateStatus(id, data.status, currentUserId, data)
-    if (result.ok) {
-      toast.success('Record Updated')
-      router.refresh()
-    } else {
-      toast.error(result.error || 'Update Failed')
+    setPendingStatusUpdate({ recordId: id, status: data.status, data })
+  }
+
+  const saveStatusUpdate = async (details: string) => {
+    if (!pendingStatusUpdate) return
+    setIsUpdatingStatus(true)
+    try {
+      const result = await pakPassportApi.updateStatus(
+        pendingStatusUpdate.recordId,
+        pendingStatusUpdate.status,
+        currentUserId,
+        { ...pendingStatusUpdate.data, details },
+      )
+      if (result.ok) {
+        toast.success('Record Updated')
+        setPendingStatusUpdate(null)
+        router.refresh()
+      } else {
+        toast.error(result.error || 'Update Failed')
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Update Failed')
+    } finally {
+      setIsUpdatingStatus(false)
     }
   }
 
@@ -447,18 +471,13 @@ export default function PakPassportClient({
       .trim()
       .toLowerCase()
 
-    let receiptType: 'biometrics' | 'collection' | 'refund' | null = null
+    let receiptType: 'submission' | 'biometrics' | 'collection' | 'refund' = 'submission'
     if (passport.is_refunded) {
       receiptType = 'refund'
     } else if (status === 'biometrics taken') {
       receiptType = 'biometrics'
     } else if (status === 'collected') {
       receiptType = 'collection'
-    }
-
-    if (!receiptType) {
-      toast.error('Receipt is available for Biometrics Taken, Collected, or Refunded records')
-      return
     }
 
     try {
@@ -692,6 +711,13 @@ export default function PakPassportClient({
         canMarkUnread={Boolean(notesModal?.applicationId && getNoteSignature(notesText))}
         isSaving={isNotesSaving}
         isLoading={isNotesLoading}
+      />
+
+      <StatusRemarkDialog
+        pending={pendingStatusUpdate}
+        saving={isUpdatingStatus}
+        onClose={() => setPendingStatusUpdate(null)}
+        onSave={(details) => void saveStatusUpdate(details)}
       />
     </div>
   )

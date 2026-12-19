@@ -51,6 +51,10 @@ export type PassportRecord = {
   old_passport_returned_at?: string
   fingerprints_completed: boolean
   notes?: string
+  payment_status?: 'unknown' | 'not_taken' | 'taken' | 'refunded' | null
+  payment_amount?: number | string | null
+  payment_note?: string | null
+  payment_refunded_at?: string | null
   created_at: string
 }
 
@@ -86,6 +90,7 @@ export type PakUpdateRecordPayload = {
   status: string
   oldPassportReturned?: boolean
   isRefunded?: boolean
+  details?: string
 }
 
 export type PakEditFormData = {

@@ -295,17 +295,45 @@ export default function GbPassportsClient({ initialData, currentUserId }: GbPass
     }
   }
 
-  const searchTermLower = useMemo(() => searchTerm.toLowerCase(), [searchTerm])
+  const searchTokens = useMemo(
+    () =>
+      searchTerm
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean),
+    [searchTerm],
+  )
 
   const filtered = useMemo(
     () =>
       initialData.filter((item) => {
-        const matchesSearch = JSON.stringify(item).toLowerCase().includes(searchTermLower)
+        const searchable = [
+          item.applicants?.first_name,
+          item.applicants?.last_name,
+          item.applicants?.passport_number,
+          item.applicants?.date_of_birth,
+          item.applicants?.phone_number,
+          item.applications?.tracking_number,
+          item.pex_number,
+          item.status,
+          item.age_group,
+          item.pages,
+          item.service_type,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+        const matchesSearch = searchTokens.every((token) => searchable.includes(token))
         const matchesAttention =
           !attentionMode || (item.status || 'Pending Submission') === 'Pending Submission'
         return matchesSearch && matchesAttention
       }),
-    [initialData, searchTermLower, attentionMode],
+    [initialData, searchTokens, attentionMode],
   )
 
   return (

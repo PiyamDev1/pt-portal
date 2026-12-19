@@ -32,6 +32,7 @@ const updatePassportStatusSchema = z.object({
   isCollected: z.boolean().optional(),
   oldPassportReturned: z.boolean().optional(),
   isRefunded: z.boolean().optional(),
+  details: z.string().trim().max(2000).optional(),
 })
 
 type PassportStatusUpdate = {
@@ -41,6 +42,8 @@ type PassportStatusUpdate = {
   is_old_passport_returned?: boolean
   is_refunded?: boolean
   refunded_at?: string | null
+  payment_status?: 'refunded'
+  payment_refunded_at?: string | null
 }
 
 export async function POST(request: Request) {
@@ -52,11 +55,11 @@ export async function POST(request: Request) {
     const { data: body, error: bodyError } = await parseBodyWithSchema(
       request,
       updatePassportStatusSchema,
-      { maxBytes: 16 * 1024 },
+      { maxBytes: 20 * 1024 },
     )
     if (bodyError || !body) return apiError(bodyError || 'Missing passportId or status', 400)
 
-    const { passportId, status, newPassportNo, oldPassportReturned, isRefunded } = body
+    const { passportId, status, newPassportNo, oldPassportReturned, isRefunded, details } = body
     const userId = access.user.id
 
     if (!ALLOWED_PASSPORT_STATUSES.has(status)) {
@@ -76,6 +79,10 @@ export async function POST(request: Request) {
     if (isRefunded !== undefined) {
       updateData.is_refunded = isRefunded
       updateData.refunded_at = isRefunded ? new Date().toISOString() : null
+      if (isRefunded) {
+        updateData.payment_status = 'refunded'
+        updateData.payment_refunded_at = new Date().toISOString()
+      }
     }
 
     if (passportStatus === 'Collected') {
@@ -106,6 +113,7 @@ export async function POST(request: Request) {
       passport_application_id: passportId,
       new_status: passportStatus,
       changed_by: userId,
+      details: details || null,
     })
 
     await tryGenerateReceiptForStatusTrigger({

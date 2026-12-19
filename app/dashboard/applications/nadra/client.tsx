@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { getNadraRecord } from './components/helpers'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
+import StatusRemarkDialog, { type PendingStatusRemark } from '@/app/components/StatusRemarkDialog'
 import SearchAndFilter from './components/SearchAndFilter'
 import FormSection from './components/FormSection'
 import LedgerTable from './components/LedgerTable'
@@ -78,6 +79,7 @@ export default function NadraClient({
   const [noteReadSignatures, setNoteReadSignatures] = useState<Record<string, string>>({})
 
   const [isUpdating, setIsUpdating] = useState(false)
+  const [pendingStatusRemark, setPendingStatusRemark] = useState<PendingStatusRemark | null>(null)
   const { generateReceipt, loading: receiptLoading } = useReceipt()
   const isAttentionFocus = searchParams.get('focus') === 'attention'
 
@@ -404,14 +406,20 @@ export default function NadraClient({
   // STATUS UPDATE
   // =====================================================================
 
-  const handleStatusChange = async (nadraId: string, newStatus: string) => {
+  const handleStatusChange = (nadraId: string, newStatus: string) => {
+    setPendingStatusRemark({ recordId: nadraId, status: newStatus })
+  }
+
+  const saveStatusChange = async (details: string) => {
+    if (!pendingStatusRemark) return
+    const { recordId: nadraId, status: newStatus } = pendingStatusRemark
     setIsUpdating(true)
     try {
       const res = await fetch('/api/nadra/update-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ nadraId, status: newStatus, userId: currentUserId }),
+        body: JSON.stringify({ nadraId, status: newStatus, details, userId: currentUserId }),
       })
       if (res.ok) {
         updateApplicationRecord(nadraId, (item, nadra) => ({
@@ -422,6 +430,7 @@ export default function NadraClient({
         }))
         toast.success('Status updated')
         router.refresh()
+        setPendingStatusRemark(null)
       } else {
         toast.error('Failed to update status')
       }
@@ -445,15 +454,7 @@ export default function NadraClient({
         return
       }
 
-      const status = String(nadra.status || '')
-        .trim()
-        .toLowerCase()
       const receiptType = nadra.is_refunded ? 'refund' : 'submission'
-
-      if (!nadra.is_refunded && status !== 'submitted') {
-        toast.error('Submission receipt can be generated after status is Submitted')
-        return
-      }
 
       try {
         const payload = await generateReceipt({
@@ -659,6 +660,13 @@ export default function NadraClient({
         onComplaintDetailsChange={setComplaintDetails}
         onSave={handleSaveComplaint}
         onClose={closeComplaintModal}
+      />
+
+      <StatusRemarkDialog
+        pending={pendingStatusRemark}
+        saving={isUpdating}
+        onClose={() => setPendingStatusRemark(null)}
+        onSave={(details) => void saveStatusChange(details)}
       />
     </div>
   )

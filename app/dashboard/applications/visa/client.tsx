@@ -6,7 +6,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { FileText, Plus, ChevronDown } from 'lucide-react'
+import { FileText, Plus, ChevronDown, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useReceipt, type GeneratedReceipt } from '@/hooks'
@@ -30,6 +30,7 @@ export default function VisaApplicationsClient({
   const searchParams = useSearchParams()
   const attentionMode = searchParams.get('focus') === 'attention'
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
   const [editingItem, setEditingItem] = useState<VisaApplicationRecord | null>(null)
   const [metadata, setMetadata] = useState<VisaMetadata>({ countries: [], types: [] })
   const [activeReceipt, setActiveReceipt] = useState<GeneratedReceipt | null>(null)
@@ -97,13 +98,42 @@ export default function VisaApplicationsClient({
     }
   }
 
+  const searchTokens = useMemo(
+    () =>
+      searchTerm
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean),
+    [searchTerm],
+  )
+
   const rows = useMemo(
     () =>
       (initialData || []).filter((item) => {
-        if (!attentionMode) return true
-        return (item?.status || 'Pending') === 'Pending'
+        const searchable = [
+          item.applicants?.first_name,
+          item.applicants?.last_name,
+          item.applicants?.nationality,
+          item.passport_number_used,
+          item.visa_countries?.name,
+          item.visa_types?.name,
+          item.internal_tracking_number,
+          item.validity,
+          item.status,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+        const matchesSearch = searchTokens.every((token) => searchable.includes(token))
+        const matchesAttention = !attentionMode || (item?.status || 'Pending') === 'Pending'
+        return matchesSearch && matchesAttention
       }),
-    [initialData, attentionMode],
+    [initialData, attentionMode, searchTokens],
   )
 
   return (
@@ -142,6 +172,18 @@ export default function VisaApplicationsClient({
         onSave={handleSave}
         metadata={metadata}
       />
+
+      <div className="relative max-w-xl">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <input
+          type="search"
+          value={searchTerm}
+          onChange={(event) => setSearchTerm(event.target.value)}
+          placeholder="Search name, passport, country, tracking or status"
+          aria-label="Search visa applications"
+          className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100"
+        />
+      </div>
 
       {/* Table View */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">

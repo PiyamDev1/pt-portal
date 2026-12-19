@@ -33,6 +33,8 @@ export function getStatusColor(
         return 'bg-purple-100 text-purple-700 border-purple-200'
       case 'cancelled':
         return 'bg-red-100 text-red-700 border-red-200'
+      case 'refunded due to agent error':
+        return 'bg-rose-100 text-rose-700 border-rose-200'
       default:
         return 'bg-amber-50 text-amber-700 border-amber-200'
     }

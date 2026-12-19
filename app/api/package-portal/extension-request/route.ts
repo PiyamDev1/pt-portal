@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 import { apiError, apiOk } from '@/lib/api/http'
 import { parseBodyWithSchema } from '@/lib/api/request'
 import { getServiceSupabaseClient } from '@/lib/api/serviceSupabase'
-import { normalizePackagePortalReference } from '@/lib/packagePortal'
+import { normalizePackagePortalReference, packagePortalSurnameMatches } from '@/lib/packagePortal'
 import { enforceRateLimit, getClientIp } from '@/lib/security/rateLimit'
 import { z } from 'zod'
 
@@ -102,7 +102,14 @@ export async function POST(request: NextRequest) {
           .split(/\s+/)
           .at(-1),
     )
-    if (!namesMatch(storedLastName, lastName)) {
+    if (
+      !namesMatch(storedLastName, lastName) &&
+      !packagePortalSurnameMatches(
+        lastName,
+        packageData.customer_name,
+        packageData.customer_access_last_name,
+      )
+    ) {
       return apiError('Package details do not match', 404, {}, { headers: NO_STORE_HEADERS })
     }
   }

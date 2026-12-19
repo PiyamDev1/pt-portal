@@ -40,6 +40,7 @@ export const normalizeStatus = (status: string): string => {
   if (value === 'under process') return 'Under Process'
   if (value === 'completed') return 'Completed'
   if (value === 'cancelled' || value === 'canceled') return 'Cancelled'
+  if (value === 'refunded due to agent error') return 'Refunded due to agent error'
 
   if (value.includes('process')) return 'Under Process'
   if (value.includes('progress')) return 'In Progress'

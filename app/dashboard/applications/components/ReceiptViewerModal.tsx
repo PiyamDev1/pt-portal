@@ -17,13 +17,16 @@ type ReceiptViewerModalProps = {
   receipt: GeneratedReceipt | null
 }
 
-function formatSalePrice(receipt: GeneratedReceipt) {
-  const value = receipt.pricing.salePrice
+function formatMoney(value: number | null, currency: string) {
   if (typeof value !== 'number' || Number.isNaN(value)) return 'N/A'
   return new Intl.NumberFormat('en-GB', {
     style: 'currency',
-    currency: receipt.pricing.currency || 'GBP',
+    currency: currency || 'GBP',
   }).format(value)
+}
+
+function formatSalePrice(receipt: GeneratedReceipt) {
+  return formatMoney(receipt.pricing.salePrice, receipt.pricing.currency)
 }
 
 function formatGeneratedAt(value: string) {
@@ -76,6 +79,7 @@ export default function ReceiptViewerModal({ isOpen, onClose, receipt }: Receipt
   const addressLine2 =
     process.env.NEXT_PUBLIC_RECEIPT_ADDRESS_LINE2 || 'Serving UK & International Clients'
   const isNadra = receipt?.serviceType === 'nadra'
+  const isPkPassport = receipt?.serviceType === 'pk_passport'
   const isVisa = receipt?.serviceType === 'visa'
   const trackingLabel = receipt?.serviceType === 'gb_passport' ? 'PEX REF' : 'Tracking'
 
@@ -189,6 +193,22 @@ export default function ReceiptViewerModal({ isOpen, onClose, receipt }: Receipt
               <p>
                 {isVisa ? 'Recorded agency price' : 'Price'}: {formatSalePrice(receipt)}
               </p>
+              {isPkPassport && receipt.payment && (
+                <>
+                  <p>Payment: {receipt.payment.status || 'unknown'}</p>
+                  <p>
+                    Amount taken:{' '}
+                    {formatMoney(receipt.payment.amountTaken, receipt.pricing.currency)}
+                  </p>
+                  {receipt.payment.amountOver !== null && (
+                    <p>
+                      Amount over:{' '}
+                      {formatMoney(receipt.payment.amountOver, receipt.pricing.currency)}
+                    </p>
+                  )}
+                  {receipt.payment.note && <p>Payment note: {receipt.payment.note}</p>}
+                </>
+              )}
               <p>Generated: {formatGeneratedAt(receipt.generatedAt)}</p>
               {isVisa && (
                 <p className="mt-2 border-t border-dashed border-slate-300 pt-2 text-center text-[10px] font-semibold text-slate-600">

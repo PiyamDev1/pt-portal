@@ -5,11 +5,10 @@ import { apiError, apiOk } from '@/lib/api/http'
 import { getServiceSupabaseClient } from '@/lib/api/serviceSupabase'
 import { enforceRateLimit, getClientIp } from '@/lib/security/rateLimit'
 import { requireTicketingAccess } from '@/lib/ticketing/apiAuth'
-import { TICKET_STAFF_FAMILY_CAPABILITY_VERSION } from '@/lib/ticketing/contracts'
 import { hasTicketingSchemaCapability } from '@/lib/ticketing/schemaCapability'
 
 const PRIVATE_RESPONSE = { headers: { 'Cache-Control': 'private, no-store' } } as const
-const TICKETING_SERVICE_TRANSACTION_VERSION = TICKET_STAFF_FAMILY_CAPABILITY_VERSION
+const TICKETING_SERVICE_TRANSACTION_VERSION = 2026121901
 const MATCH_PAGE_SIZE = 10
 const PASSENGER_TYPES = ['ADT', 'YTH', 'CHD', 'INF'] as const
 const PACKAGE_MATCH_STATUSES = ['unmatched', 'matched', 'ambiguous', 'manually_resolved'] as const
@@ -69,6 +68,7 @@ type RootTransactionRow = {
 
 type BookingRow = {
   id: string
+  owner_employee_id: string
   version: number | string
   updated_at: string
   pnr: string
@@ -83,6 +83,13 @@ type BookingRow = {
   archived_at: string | null
   airlines: Related<AirlineRow>
   ticket_transactions: Related<RootTransactionRow>
+}
+
+type AttributionRow = {
+  booking_id: string
+  attribution_version: number | string
+  primary_employee_id: string
+  assistant_employee_ids: string[] | null
 }
 
 function firstRelated<T>(value: Related<T>): T | null {
@@ -251,6 +258,7 @@ export async function GET(request: NextRequest) {
     .select(
       `
         id,
+        owner_employee_id,
         version,
         updated_at,
         pnr,
@@ -283,7 +291,6 @@ export async function GET(request: NextRequest) {
         )
       `,
     )
-    .eq('owner_employee_id', access.employee.id)
     .eq('normalized_pnr', parsedPnr.data)
     .eq('operational_status', 'issued')
     .is('archived_at', null)
@@ -301,7 +308,7 @@ export async function GET(request: NextRequest) {
     query
       .order('updated_at', { ascending: false })
       .order('id', { ascending: false })
-      .limit(MATCH_PAGE_SIZE + 1),
+      .limit(500),
     supabase
       .from('ticketing_staff_family_policy')
       .select('change_admin_fee_gbp')
@@ -313,19 +320,47 @@ export async function GET(request: NextRequest) {
     return privateError('Unable to find that ticket right now.', 500)
   }
 
+  const rows = (bookingsResult.data || []) as unknown as BookingRow[]
+  const bookingIds = rows.map((row) => row.id)
+  const { data: attributionData, error: attributionError } = bookingIds.length
+    ? await supabase
+        .from('ticket_booking_current_attribution')
+        .select('booking_id, attribution_version, primary_employee_id, assistant_employee_ids')
+        .in('booking_id', bookingIds)
+    : { data: [], error: null }
+  if (attributionError) return privateError('Unable to find that ticket right now.', 500)
+
+  const latestAttributionByBooking = new Map<string, AttributionRow>()
+  for (const attribution of (attributionData || []) as unknown as AttributionRow[]) {
+    const previous = latestAttributionByBooking.get(attribution.booking_id)
+    if (
+      !previous ||
+      Number(attribution.attribution_version) > Number(previous.attribution_version)
+    ) {
+      latestAttributionByBooking.set(attribution.booking_id, attribution)
+    }
+  }
+  const accessibleRows = rows.filter((row) => {
+    if (row.owner_employee_id === access.employee.id) return true
+    const attribution = latestAttributionByBooking.get(row.id)
+    return (
+      attribution?.primary_employee_id === row.owner_employee_id &&
+      (attribution.assistant_employee_ids || []).includes(access.employee.id)
+    )
+  })
+
   const staffFamilyChangeFeeGbp = Number(policyResult.data?.change_admin_fee_gbp)
   if (!Number.isFinite(staffFamilyChangeFeeGbp) || staffFamilyChangeFeeGbp < 0) {
     return privateError('Staff/family ticket policy is invalid.', 500)
   }
 
-  const rows = (bookingsResult.data || []) as unknown as BookingRow[]
-  const items = rows.map((row) => bookingItem(row, staffFamilyChangeFeeGbp))
+  const items = accessibleRows.map((row) => bookingItem(row, staffFamilyChangeFeeGbp))
   if (items.some((item) => item === null)) {
     return privateError('Unable to load that ticket safely.', 500)
   }
 
-  const hasMore = rows.length > MATCH_PAGE_SIZE
-  const pageRows = rows.slice(0, MATCH_PAGE_SIZE)
+  const hasMore = items.length > MATCH_PAGE_SIZE
+  const pageRows = accessibleRows.slice(0, MATCH_PAGE_SIZE)
   return apiOk(
     {
       items: items.slice(0, MATCH_PAGE_SIZE),

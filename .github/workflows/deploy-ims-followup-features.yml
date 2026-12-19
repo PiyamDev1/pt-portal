@@ -1,0 +1,67 @@
+name: Deploy IMS follow-up features
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261219040000_ims_followup_features.sql'
+      - '.github/workflows/deploy-ims-followup-features.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-ims-followup-features
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: ckubfbjfjbhuotyfwmac
+
+jobs:
+  migrate:
+    name: Apply passport payment and Ticketing assistant updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Authenticate Supabase CLI
+        run: npx --yes supabase@latest login --token "${{ secrets.SUPABASE_ACCESS_TOKEN }}"
+
+      - name: Stage the reviewed migration history
+        run: |
+          mkdir -p .ims-followup-stage
+          mv supabase/migrations .ims-followup-stage/all-migrations
+          mkdir -p supabase/migrations
+          for version in \
+            20260831000800 \
+            20260831000801 \
+            20260831000900 \
+            20260831001000 \
+            20260831001100 \
+            20260831001200 \
+            20260831001300 \
+            20260902000100 \
+            20260902000200 \
+            20260908214024 \
+            20260925184500 \
+            20260925193000 \
+            20260925201500 \
+            20260925201501 \
+            20260925201502 \
+            20260926163649 \
+            20260926171556 \
+            20260927090000 \
+            20261219040000; do
+            cp .ims-followup-stage/all-migrations/"${version}"_*.sql supabase/migrations/
+          done
+
+      - name: Link production project
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: npx --yes supabase@latest link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Apply the reviewed migration
+        run: npx --yes supabase@latest db push --linked --yes

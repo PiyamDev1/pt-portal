@@ -6060,6 +6060,10 @@ export type Database = {
           old_passport_returned_at: string | null
           old_passport_returned_by: string | null
           page_count: string | null
+          payment_amount: number | null
+          payment_note: string | null
+          payment_refunded_at: string | null
+          payment_status: 'unknown' | 'not_taken' | 'taken' | 'refunded'
           passport_number: string | null
           refunded_at: string | null
           requested_page_number: string | null
@@ -6089,6 +6093,10 @@ export type Database = {
           old_passport_returned_at?: string | null
           old_passport_returned_by?: string | null
           page_count?: string | null
+          payment_amount?: number | null
+          payment_note?: string | null
+          payment_refunded_at?: string | null
+          payment_status?: 'unknown' | 'not_taken' | 'taken' | 'refunded'
           passport_number?: string | null
           refunded_at?: string | null
           requested_page_number?: string | null
@@ -6118,6 +6126,10 @@ export type Database = {
           old_passport_returned_at?: string | null
           old_passport_returned_by?: string | null
           page_count?: string | null
+          payment_amount?: number | null
+          payment_note?: string | null
+          payment_refunded_at?: string | null
+          payment_status?: 'unknown' | 'not_taken' | 'taken' | 'refunded'
           passport_number?: string | null
           refunded_at?: string | null
           requested_page_number?: string | null
@@ -6316,6 +6328,7 @@ export type Database = {
         Row: {
           changed_at: string | null
           changed_by: string | null
+          details: string | null
           id: string
           new_status: string | null
           old_status: string | null
@@ -6324,6 +6337,7 @@ export type Database = {
         Insert: {
           changed_at?: string | null
           changed_by?: string | null
+          details?: string | null
           id?: string
           new_status?: string | null
           old_status?: string | null
@@ -6332,6 +6346,7 @@ export type Database = {
         Update: {
           changed_at?: string | null
           changed_by?: string | null
+          details?: string | null
           id?: string
           new_status?: string | null
           old_status?: string | null
@@ -14586,6 +14601,15 @@ export type Database = {
         Returns: Json
       }
       ticketing_append_service_transaction_allocated: {
+        Args: {
+          p_actor_employee_id: string
+          p_booking_id: string
+          p_entry: Json
+          p_idempotency_key: string
+        }
+        Returns: Json
+      }
+      ticketing_append_service_transaction_assisted: {
         Args: {
           p_actor_employee_id: string
           p_booking_id: string

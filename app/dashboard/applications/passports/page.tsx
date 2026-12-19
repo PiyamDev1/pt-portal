@@ -55,6 +55,10 @@ export default async function PakPassportPage() {
           old_passport_returned_at,
           fingerprints_completed,
           notes,
+          payment_status,
+          payment_amount,
+          payment_note,
+          payment_refunded_at,
           created_at
         )
       `,

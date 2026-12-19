@@ -83,6 +83,7 @@ type DraftRow = {
   payment_status?: PakPassportDraftPaymentStatus | null
   payment_amount?: number | string | null
   payment_note?: string | null
+  payment_refunded_at?: string | null
   converted_application_id?: string | null
   created_by?: string | null
 }
@@ -538,7 +539,11 @@ async function convertDraft(body: Record<string, unknown>) {
         speed: draft.speed,
         old_passport_number: draft.old_passport_number || null,
         is_old_passport_returned: false,
-        is_refunded: false,
+        is_refunded: draft.payment_status === 'refunded',
+        payment_status: draft.payment_status || 'unknown',
+        payment_amount: draft.payment_amount ?? null,
+        payment_note: draft.payment_note ?? null,
+        payment_refunded_at: draft.payment_refunded_at ?? null,
         fingerprints_completed: false,
         requested_page_number: null,
         requested_page_provided: false,

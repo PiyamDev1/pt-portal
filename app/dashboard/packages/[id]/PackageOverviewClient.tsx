@@ -216,6 +216,8 @@ export default function PackageOverviewClient({
   const [showQuoteSnapshot, setShowQuoteSnapshot] = useState(false)
   const [selectedSnapshotQuoteId, setSelectedSnapshotQuoteId] = useState('')
   const [showAccessVoucher, setShowAccessVoucher] = useState(false)
+  const [isPreparingCustomerAccess, setIsPreparingCustomerAccess] = useState(false)
+  const [customerAccessError, setCustomerAccessError] = useState('')
   const [showPackageGroupPanel, setShowPackageGroupPanel] = useState(false)
   const [showNewReservationForm, setShowNewReservationForm] = useState(false)
   const [showAgentCommission, setShowAgentCommission] = useState(false)
@@ -1542,6 +1544,39 @@ Please enter the access code and accept the data handling terms before downloadi
     }
   }
 
+  const prepareCustomerAccess = async () => {
+    setIsPreparingCustomerAccess(true)
+    setCustomerAccessError('')
+    try {
+      const response = await fetch(`/api/travel-packages/${encodeURIComponent(packageId)}/documents/access`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: true }),
+      })
+      const result = (await response.json().catch(() => ({}))) as { error?: string }
+      if (!response.ok) throw new Error(result.error || 'Could not enable customer portal access')
+      return true
+    } catch (error) {
+      setCustomerAccessError(
+        error instanceof Error ? error.message : 'Could not enable customer portal access',
+      )
+      return false
+    } finally {
+      setIsPreparingCustomerAccess(false)
+    }
+  }
+
+  const generateCustomerAccessVoucher = async () => {
+    if (!(await prepareCustomerAccess())) return
+    setShowAccessVoucher(true)
+  }
+
+  const copyCustomerAccessDetails = async () => {
+    if (!(await prepareCustomerAccess())) return
+    await copyAccessVoucherText(accessVoucherDetailsText, 'Details copied')
+  }
+
   const printStandaloneAccessVoucher = () => {
     if (!packageFolder) return
     const html = renderStandaloneAccessVoucherHtml(
@@ -2484,7 +2519,7 @@ Please enter the access code and accept the data handling terms before downloadi
         syncingQuote={syncingQuote}
         onViewFinalQuotation={() => setShowQuoteSnapshot(true)}
         onSyncQuotation={() => void reconcilePackageQuote()}
-        onGenerateAccessVoucher={() => setShowAccessVoucher(true)}
+        onGenerateAccessVoucher={() => void generateCustomerAccessVoucher()}
         onTogglePackageGroup={() => setShowPackageGroupPanel((current) => !current)}
       />
 
@@ -2710,6 +2745,11 @@ Please enter the access code and accept the data handling terms before downloadi
                             Customers use the booking portal with the package reference and lead
                             surname.
                           </p>
+                          {customerAccessError && (
+                            <p role="alert" className="mt-2 text-xs font-bold text-red-700">
+                              {customerAccessError}
+                            </p>
+                          )}
                         </div>
                       </div>
                       <div className="mt-4 space-y-3 rounded-lg bg-slate-50 p-3">
@@ -2741,13 +2781,12 @@ Please enter the access code and accept the data handling terms before downloadi
                         </div>
                         <button
                           type="button"
-                          onClick={() =>
-                            void copyAccessVoucherText(accessVoucherDetailsText, 'Details copied')
-                          }
+                          disabled={isPreparingCustomerAccess}
+                          onClick={() => void copyCustomerAccessDetails()}
                           className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#8b1e2d] px-3 text-sm font-black text-white transition hover:bg-[#741827]"
                         >
                           <Copy className="h-4 w-4" />
-                          Copy customer details
+                          {isPreparingCustomerAccess ? 'Enabling portal access…' : 'Copy customer details'}
                         </button>
                       </div>
                     </section>
@@ -5020,7 +5059,11 @@ Please enter the access code and accept the data handling terms before downloadi
         accessVoucherQr={accessVoucherQr}
         accessVoucherCopyMessage={accessVoucherCopyMessage}
         accessVoucherDetailsText={accessVoucherDetailsText}
-        copyAccessVoucherText={copyAccessVoucherText}
+        copyAccessVoucherText={(text, message) =>
+          text === accessVoucherDetailsText
+            ? copyCustomerAccessDetails()
+            : copyAccessVoucherText(text, message)
+        }
         printStandaloneAccessVoucher={printStandaloneAccessVoucher}
         quoteCustomerFirstName={quoteCustomerFirstName}
         quoteCustomerLastName={quoteCustomerLastName}

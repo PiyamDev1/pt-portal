@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => {
   }
   const rpc = vi.fn(async (functionName: string) => {
     if (functionName === 'ticketing_schema_status') return state.capability
-    if (functionName === 'ticketing_append_service_transaction_allocated') return state.append
+    if (functionName === 'ticketing_append_service_transaction_assisted') return state.append
     throw new Error(`Unexpected RPC: ${functionName}`)
   })
   const getServiceSupabaseClient = vi.fn(() => ({ rpc }))
@@ -193,7 +193,7 @@ describe('POST /api/ticketing/bookings/[bookingId]/transactions', () => {
         identities: [`user:${ACTOR_ID}`, 'ip:127.0.0.1'],
       }),
     )
-    expect(mocks.rpc).toHaveBeenCalledWith('ticketing_append_service_transaction_allocated', {
+    expect(mocks.rpc).toHaveBeenCalledWith('ticketing_append_service_transaction_assisted', {
       p_actor_employee_id: ACTOR_ID,
       p_booking_id: BOOKING_ID,
       p_idempotency_key: 'dc-save-1',
@@ -255,7 +255,7 @@ describe('POST /api/ticketing/bookings/[bookingId]/transactions', () => {
     expect(response.status).toBe(201)
     expect(body).toMatchObject({ serviceType: 'R-ER', paymentStatus: 'paid' })
     expect(mocks.rpc).toHaveBeenCalledWith(
-      'ticketing_append_service_transaction_allocated',
+      'ticketing_append_service_transaction_assisted',
       expect.objectContaining({ p_entry: entry }),
     )
   })
@@ -270,7 +270,7 @@ describe('POST /api/ticketing/bookings/[bookingId]/transactions', () => {
 
     expect(response.status).toBe(503)
     expect(mocks.rpc).not.toHaveBeenCalledWith(
-      'ticketing_append_service_transaction_allocated',
+      'ticketing_append_service_transaction_assisted',
       expect.anything(),
     )
   })
@@ -285,7 +285,7 @@ describe('POST /api/ticketing/bookings/[bookingId]/transactions', () => {
 
     expect(response.status).toBe(201)
     expect(mocks.rpc).toHaveBeenCalledWith(
-      'ticketing_append_service_transaction_allocated',
+      'ticketing_append_service_transaction_assisted',
       expect.anything(),
     )
   })
@@ -316,7 +316,7 @@ describe('POST /api/ticketing/bookings/[bookingId]/transactions', () => {
 
     expect(response.status).toBe(201)
     expect(mocks.rpc).toHaveBeenCalledWith(
-      'ticketing_append_service_transaction_allocated',
+      'ticketing_append_service_transaction_assisted',
       expect.objectContaining({ p_entry: entry }),
     )
   })
