@@ -185,10 +185,24 @@ receipt generation.
 **Input:** Required query `nadraId`.
 
 **Success:** `200 { history }`, newest first. Each item is `{ id, entryType,
-status, complaintNumber, details, changed_by, date }`; `changed_by` falls back
-to `System`.
+status, complaintNumber, details, changed_by, date }`; `entryType` may be
+`status`, `remark`, `complaint`, or `refund`, and `changed_by` falls back to
+`System`.
 
 **Errors:** `400` missing ID; `401`/`403` session failure; `500` database error.
+
+### POST `/api/nadra/status-history`
+
+**Access:** Authenticated staff; the authenticated user is the note author.
+
+**Input:** JSON up to 12 KiB: `nadraId` (1â€“200 characters) and `details`
+(1â€“2000 characters), both required.
+
+**Success:** `200 { saved: true }`; appends a `remark` entry to the tracking
+history with the status that was current when the note was saved.
+
+**Errors:** `400` invalid input; `404` NADRA application not found; `401`/`403`
+session failure; `500` database error.
 
 ### POST `/api/nadra/update-status`
 
@@ -433,12 +447,25 @@ owning employee.
 **Input:** Query `passportId` or `applicationId`. Application ID is resolved to
 the passport row, with a legacy direct-ID fallback.
 
-**Success:** `200 { history }`, newest first; entries are `{ id, status,
-changed_by, date, description }`. An unresolved supplied application ID returns
-an empty history.
+**Success:** `200 { history }`, newest first; entries are `{ id, entryType,
+status, changed_by, date, description }`. An unresolved supplied application ID
+returns an empty history.
 
 **Errors:** `404` neither usable ID resolves; `401`/`403` session failure; `500`
 database failure.
+
+### POST `/api/passports/pak/status-history`
+
+**Access:** Authenticated staff; the authenticated user is the note author.
+
+**Input:** JSON up to 12 KiB: `applicationId` or `passportId` and `details`
+(1â€“2000 characters); at least one ID is required.
+
+**Success:** `200 { saved: true }`; appends a `remark` entry with the passport
+status that was current when the note was saved.
+
+**Errors:** `400` invalid input; `404` passport application not found; `401`/`403`
+session failure; `500` database error.
 
 ### POST `/api/passports/pak/update-custody`
 
