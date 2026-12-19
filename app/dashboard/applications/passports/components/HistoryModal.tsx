@@ -3,10 +3,11 @@
  * Dashboard module for applications/passports/components/HistoryModal.tsx.
  */
 
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 type StatusHistoryEntry = {
   id?: string
+  entryType?: 'status' | 'remark'
   status: string
   description?: string
   changed_by?: string
@@ -18,6 +19,8 @@ type HistoryModalProps = {
   onClose: () => void
   trackingNumber?: string
   statusHistory: StatusHistoryEntry[]
+  savingRemark: boolean
+  onSaveRemark: (details: string) => Promise<boolean>
 }
 
 export default function HistoryModal({
@@ -25,13 +28,20 @@ export default function HistoryModal({
   onClose,
   trackingNumber,
   statusHistory,
+  savingRemark,
+  onSaveRemark,
 }: HistoryModalProps) {
+  const [remark, setRemark] = useState('')
   const dialogRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
 
   useEffect(() => {
     onCloseRef.current = onClose
   }, [onClose])
+
+  useEffect(() => {
+    setRemark('')
+  }, [trackingNumber])
 
   useEffect(() => {
     if (!open) return
@@ -86,12 +96,14 @@ export default function HistoryModal({
                   <div className="bg-slate-50 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow">
                     <div className="flex items-start justify-between mb-2">
                       <div>
-                        <div className="font-bold text-lg text-slate-800">{entry.status}</div>
+                        <div className="font-bold text-lg text-slate-800">
+                          {entry.entryType === 'remark' ? 'Tracking note' : entry.status}
+                        </div>
                         {entry.description && (
                           <div className="text-sm text-slate-600 mt-1">{entry.description}</div>
                         )}
                       </div>
-                      {idx === 0 && (
+                      {idx === 0 && entry.entryType !== 'remark' && (
                         <span className="bg-green-100 text-green-700 text-xs font-bold px-2 py-1 rounded-full">
                           Current
                         </span>
@@ -116,6 +128,38 @@ export default function HistoryModal({
             </div>
           </div>
         )}
+
+        <form
+          className="mt-8 border-t border-slate-100 pt-5"
+          onSubmit={async (event) => {
+            event.preventDefault()
+            if (!remark.trim() || savingRemark) return
+            if (await onSaveRemark(remark.trim())) setRemark('')
+          }}
+        >
+          <label
+            htmlFor="passport-tracking-remark"
+            className="block text-sm font-semibold text-slate-700"
+          >
+            Add tracking note
+          </label>
+          <textarea
+            id="passport-tracking-remark"
+            value={remark}
+            onChange={(event) => setRemark(event.target.value)}
+            maxLength={2000}
+            rows={3}
+            placeholder="Add an update between status changes"
+            className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm text-slate-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+          />
+          <button
+            type="submit"
+            disabled={!remark.trim() || savingRemark}
+            className="mt-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {savingRemark ? 'Saving…' : 'Add note to tracking'}
+          </button>
+        </form>
 
         <button
           onClick={onClose}

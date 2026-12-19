@@ -13,7 +13,6 @@ import EditModal from './components/EditModal'
 import HistoryModal from './components/HistoryModal'
 import ArrivalModal from './components/ArrivalModal'
 import NotesModal from './components/NotesModal'
-import StatusRemarkDialog from '@/app/components/StatusRemarkDialog'
 import NewApplicationForm from './components/NewApplicationForm'
 import PassportsToolbar from './components/PassportsToolbar'
 import ReceiptViewerModal from '@/app/dashboard/applications/components/ReceiptViewerModal'
@@ -36,6 +35,7 @@ import { pakPassportApi } from './components/api'
 
 type StatusHistoryEntry = {
   id: string
+  entryType?: 'status' | 'remark'
   status: string
   description?: string
   changed_by?: string
@@ -81,12 +81,8 @@ export default function PakPassportClient({
   const [noteReadSignatures, setNoteReadSignatures] = useState<Record<string, string>>({})
   const [receiptViewerOpen, setReceiptViewerOpen] = useState(false)
   const [activeReceipt, setActiveReceipt] = useState<GeneratedReceipt | null>(null)
-  const [pendingStatusUpdate, setPendingStatusUpdate] = useState<{
-    recordId: string
-    status: string
-    data: PakUpdateRecordPayload
-  } | null>(null)
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false)
+  const [isSavingHistoryRemark, setIsSavingHistoryRemark] = useState(false)
 
   // Form Data
   const [formErrors, setFormErrors] = useState<PakApplicationFormErrors>({})
@@ -285,22 +281,11 @@ export default function PakPassportClient({
 
   // --- ACTIONS ---
   const handleUpdateRecord = async (id: string, data: PakUpdateRecordPayload) => {
-    setPendingStatusUpdate({ recordId: id, status: data.status, data })
-  }
-
-  const saveStatusUpdate = async (details: string) => {
-    if (!pendingStatusUpdate) return
     setIsUpdatingStatus(true)
     try {
-      const result = await pakPassportApi.updateStatus(
-        pendingStatusUpdate.recordId,
-        pendingStatusUpdate.status,
-        currentUserId,
-        { ...pendingStatusUpdate.data, details },
-      )
+      const result = await pakPassportApi.updateStatus(id, data.status, currentUserId, data)
       if (result.ok) {
         toast.success('Record Updated')
-        setPendingStatusUpdate(null)
         router.refresh()
       } else {
         toast.error(result.error || 'Update Failed')
@@ -415,7 +400,37 @@ export default function PakPassportClient({
     } | null
     if (data) {
       setStatusHistory(data.history || [])
-      setHistoryModal({ trackingNumber: trackingNo })
+      setHistoryModal({ trackingNumber: trackingNo, applicationId: appId })
+    }
+  }
+
+  const handleSaveHistoryRemark = async (details: string) => {
+    if (!historyModal?.applicationId) return false
+    setIsSavingHistoryRemark(true)
+    try {
+      const response = await fetch('/api/passports/pak/status-history', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ applicationId: historyModal.applicationId, details }),
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        toast.error(payload?.error || 'Failed to add tracking note')
+        return false
+      }
+
+      const history = (await pakPassportApi.getStatusHistory(historyModal.applicationId)) as {
+        history?: StatusHistoryEntry[]
+      } | null
+      setStatusHistory(history?.history || [])
+      toast.success('Tracking note added')
+      return true
+    } catch {
+      toast.error('Error adding tracking note')
+      return false
+    } finally {
+      setIsSavingHistoryRemark(false)
     }
   }
 
@@ -686,6 +701,8 @@ export default function PakPassportClient({
         onClose={() => setHistoryModal(null)}
         trackingNumber={historyModal?.trackingNumber}
         statusHistory={statusHistory}
+        savingRemark={isSavingHistoryRemark}
+        onSaveRemark={handleSaveHistoryRemark}
       />
 
       <ArrivalModal
@@ -711,13 +728,6 @@ export default function PakPassportClient({
         canMarkUnread={Boolean(notesModal?.applicationId && getNoteSignature(notesText))}
         isSaving={isNotesSaving}
         isLoading={isNotesLoading}
-      />
-
-      <StatusRemarkDialog
-        pending={pendingStatusUpdate}
-        saving={isUpdatingStatus}
-        onClose={() => setPendingStatusUpdate(null)}
-        onSave={(details) => void saveStatusUpdate(details)}
       />
     </div>
   )

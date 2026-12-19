@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migrations/20261219040000_ims_followup_features.sql'
+      - 'supabase/migrations/20261219164622_ims_staff_application_access_and_tracking_notes.sql'
       - '.github/workflows/deploy-ims-followup-features.yml'
   workflow_dispatch:
 
@@ -20,7 +21,7 @@ env:
 
 jobs:
   migrate:
-    name: Apply passport payment and Ticketing assistant updates
+    name: Apply IMS database migrations
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -52,7 +53,8 @@ jobs:
             20260925201501 \
             20260925201502 \
             20260926163649 \
-            20261219040000; do
+            20261219040000 \
+            20261219164622; do
             cp .ims-followup-stage/all-migrations/"${version}"_*.sql supabase/migrations/
           done
 

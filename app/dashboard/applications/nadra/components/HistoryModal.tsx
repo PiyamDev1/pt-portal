@@ -3,7 +3,7 @@
  * Dashboard module for applications/nadra/components/HistoryModal.tsx.
  */
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { NadraApplication, NadraHistoryEntry } from '@/app/types/nadra'
 
 interface HistoryModalProps {
@@ -11,6 +11,8 @@ interface HistoryModalProps {
   selectedHistory: NadraApplication | null
   historyLogs: NadraHistoryEntry[]
   loadingHistory: boolean
+  savingRemark: boolean
+  onSaveRemark: (details: string) => Promise<boolean>
   onClose: () => void
 }
 
@@ -19,14 +21,21 @@ export default function HistoryModal({
   selectedHistory,
   historyLogs,
   loadingHistory,
+  savingRemark,
+  onSaveRemark,
   onClose,
 }: HistoryModalProps) {
+  const [remark, setRemark] = useState('')
   const dialogRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
 
   useEffect(() => {
     onCloseRef.current = onClose
   }, [onClose])
+
+  useEffect(() => {
+    setRemark('')
+  }, [selectedHistory?.id])
 
   useEffect(() => {
     if (!isOpen) return
@@ -117,7 +126,9 @@ export default function HistoryModal({
                           ? 'Complaint Launched'
                           : log.entryType === 'refund'
                             ? 'Refund Completed'
-                            : log.status}
+                            : log.entryType === 'remark'
+                              ? 'Tracking note'
+                              : log.status || 'Status update'}
                       </p>
                       {log.entryType === 'complaint' && (
                         <>
@@ -154,6 +165,38 @@ export default function HistoryModal({
               ))}
             </div>
           )}
+
+          <form
+            className="mt-8 border-t border-slate-100 pt-5"
+            onSubmit={async (event) => {
+              event.preventDefault()
+              if (!remark.trim() || savingRemark) return
+              if (await onSaveRemark(remark.trim())) setRemark('')
+            }}
+          >
+            <label
+              htmlFor="nadra-tracking-remark"
+              className="block text-sm font-semibold text-slate-700"
+            >
+              Add tracking note
+            </label>
+            <textarea
+              id="nadra-tracking-remark"
+              value={remark}
+              onChange={(event) => setRemark(event.target.value)}
+              maxLength={2000}
+              rows={3}
+              placeholder="Add an update between status changes"
+              className="mt-2 w-full rounded-lg border border-slate-200 p-3 text-sm text-slate-700 outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+            />
+            <button
+              type="submit"
+              disabled={!remark.trim() || savingRemark}
+              className="mt-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {savingRemark ? 'Saving…' : 'Add note to tracking'}
+            </button>
+          </form>
         </div>
 
         <div className="p-4 bg-slate-50 border-t border-slate-100 text-center">

@@ -6329,6 +6329,7 @@ export type Database = {
           changed_at: string | null
           changed_by: string | null
           details: string | null
+          entry_type: string
           id: string
           new_status: string | null
           old_status: string | null
@@ -6338,6 +6339,7 @@ export type Database = {
           changed_at?: string | null
           changed_by?: string | null
           details?: string | null
+          entry_type?: string
           id?: string
           new_status?: string | null
           old_status?: string | null
@@ -6347,6 +6349,7 @@ export type Database = {
           changed_at?: string | null
           changed_by?: string | null
           details?: string | null
+          entry_type?: string
           id?: string
           new_status?: string | null
           old_status?: string | null

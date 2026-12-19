@@ -9,7 +9,6 @@ import { toast } from 'sonner'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { getNadraRecord } from './components/helpers'
 import { ConfirmationDialog } from '@/components/ConfirmationDialog'
-import StatusRemarkDialog, { type PendingStatusRemark } from '@/app/components/StatusRemarkDialog'
 import SearchAndFilter from './components/SearchAndFilter'
 import FormSection from './components/FormSection'
 import LedgerTable from './components/LedgerTable'
@@ -79,7 +78,6 @@ export default function NadraClient({
   const [noteReadSignatures, setNoteReadSignatures] = useState<Record<string, string>>({})
 
   const [isUpdating, setIsUpdating] = useState(false)
-  const [pendingStatusRemark, setPendingStatusRemark] = useState<PendingStatusRemark | null>(null)
   const { generateReceipt, loading: receiptLoading } = useReceipt()
   const isAttentionFocus = searchParams.get('focus') === 'attention'
 
@@ -324,6 +322,8 @@ export default function NadraClient({
     agentOptions,
     canChangeAgent,
     complainedNadraIds,
+    saveHistoryRemark,
+    savingHistoryRemark,
   } = useNadraAuxiliaryManagement({
     currentUserId,
     initialComplainedNadraIds,
@@ -406,20 +406,14 @@ export default function NadraClient({
   // STATUS UPDATE
   // =====================================================================
 
-  const handleStatusChange = (nadraId: string, newStatus: string) => {
-    setPendingStatusRemark({ recordId: nadraId, status: newStatus })
-  }
-
-  const saveStatusChange = async (details: string) => {
-    if (!pendingStatusRemark) return
-    const { recordId: nadraId, status: newStatus } = pendingStatusRemark
+  const handleStatusChange = async (nadraId: string, newStatus: string) => {
     setIsUpdating(true)
     try {
       const res = await fetch('/api/nadra/update-status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ nadraId, status: newStatus, details, userId: currentUserId }),
+        body: JSON.stringify({ nadraId, status: newStatus, userId: currentUserId }),
       })
       if (res.ok) {
         updateApplicationRecord(nadraId, (item, nadra) => ({
@@ -430,7 +424,6 @@ export default function NadraClient({
         }))
         toast.success('Status updated')
         router.refresh()
-        setPendingStatusRemark(null)
       } else {
         toast.error('Failed to update status')
       }
@@ -620,6 +613,8 @@ export default function NadraClient({
         selectedHistory={selectedHistory}
         historyLogs={historyLogs}
         loadingHistory={loadingHistory}
+        savingRemark={savingHistoryRemark}
+        onSaveRemark={saveHistoryRemark}
         onClose={() => setSelectedHistory(null)}
       />
 
@@ -660,13 +655,6 @@ export default function NadraClient({
         onComplaintDetailsChange={setComplaintDetails}
         onSave={handleSaveComplaint}
         onClose={closeComplaintModal}
-      />
-
-      <StatusRemarkDialog
-        pending={pendingStatusRemark}
-        saving={isUpdating}
-        onClose={() => setPendingStatusRemark(null)}
-        onSave={(details) => void saveStatusChange(details)}
       />
     </div>
   )

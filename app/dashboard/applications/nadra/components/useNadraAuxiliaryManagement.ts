@@ -34,6 +34,8 @@ type UseNadraAuxiliaryManagementResult = {
   setSelectedHistory: (value: NadraApplication | null) => void
   historyLogs: NadraHistoryEntry[]
   loadingHistory: boolean
+  savingHistoryRemark: boolean
+  saveHistoryRemark: (details: string) => Promise<boolean>
   notesModal: NotesModalState | null
   notesText: string
   setNotesText: (value: string) => void
@@ -63,6 +65,7 @@ export default function useNadraAuxiliaryManagement({
   const [selectedHistory, setSelectedHistoryState] = useState<NadraApplication | null>(null)
   const [historyLogs, setHistoryLogs] = useState<NadraHistoryEntry[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
+  const [savingHistoryRemark, setSavingHistoryRemark] = useState(false)
   const [notesModal, setNotesModal] = useState<NotesModalState | null>(null)
   const [notesText, setNotesText] = useState('')
   const [notesSaving, setNotesSaving] = useState(false)
@@ -91,6 +94,38 @@ export default function useNadraAuxiliaryManagement({
       setLoadingHistory(false)
     }
   }, [])
+
+  const saveHistoryRemark = useCallback(
+    async (details: string) => {
+      const nadra = selectedHistory ? getNadraRecord(selectedHistory) : null
+      if (!nadra?.id || !details.trim()) return false
+
+      setSavingHistoryRemark(true)
+      try {
+        const response = await fetch('/api/nadra/status-history', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ nadraId: nadra.id, details: details.trim() }),
+        })
+        const payload = await response.json().catch(() => ({}))
+        if (!response.ok) {
+          toast.error(payload?.error || 'Failed to add tracking note')
+          return false
+        }
+
+        await fetchHistory(nadra.id)
+        toast.success('Tracking note added')
+        return true
+      } catch {
+        toast.error('Error adding tracking note')
+        return false
+      } finally {
+        setSavingHistoryRemark(false)
+      }
+    },
+    [fetchHistory, selectedHistory],
+  )
 
   useEffect(() => {
     const nadraArr = Array.isArray(selectedHistory?.nadra_services)
@@ -274,6 +309,8 @@ export default function useNadraAuxiliaryManagement({
     setSelectedHistory,
     historyLogs,
     loadingHistory,
+    savingHistoryRemark,
+    saveHistoryRemark,
     notesModal,
     notesText,
     setNotesText,
