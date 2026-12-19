@@ -109,12 +109,19 @@ export async function POST(request: Request) {
 
     if (error) throw new Error(`Database Error: ${error.message}`)
 
-    await supabase.from('pakistani_passport_status_history').insert({
+    const historyEntry: {
+      passport_application_id: string
+      new_status: PassportStatus
+      changed_by: string
+      details?: string
+    } = {
       passport_application_id: passportId,
       new_status: passportStatus,
       changed_by: userId,
-      details: details || null,
-    })
+    }
+    if (details) historyEntry.details = details
+
+    await supabase.from('pakistani_passport_status_history').insert(historyEntry)
 
     await tryGenerateReceiptForStatusTrigger({
       serviceType: 'pk_passport',

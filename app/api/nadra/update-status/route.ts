@@ -39,13 +39,21 @@ export async function POST(request: Request) {
 
     if (error) throw new Error(error.message || 'Failed to update status')
 
-    const { error: historyError } = await supabase.from('nadra_status_history').insert({
+    const historyEntry: {
+      nadra_service_id: string
+      new_status: string
+      changed_by: string
+      entry_type: string
+      details?: string
+    } = {
       nadra_service_id: nadraId,
       new_status: status,
       changed_by: userId,
       entry_type: 'status',
-      details: details || null,
-    })
+    }
+    if (details) historyEntry.details = details
+
+    const { error: historyError } = await supabase.from('nadra_status_history').insert(historyEntry)
 
     if (historyError) {
       throw new Error(historyError.message || 'Failed to insert status history')

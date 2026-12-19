@@ -34,21 +34,19 @@ async function resolvePassportId(
   if (passportId) return passportId
   if (!applicationId) return null
 
-  const { data: link, error: linkError } = await supabase
+  const { data: link } = await supabase
     .from('pakistani_passport_applications')
     .select('id')
     .eq('application_id', applicationId)
-    .maybeSingle()
+    .single()
 
-  if (linkError) throw linkError
   if (link) return link.id
 
-  const { data: direct, error: directError } = await supabase
+  const { data: direct } = await supabase
     .from('pakistani_passport_applications')
     .select('id')
     .eq('id', applicationId)
-    .maybeSingle()
-  if (directError) throw directError
+    .single()
   return direct?.id || null
 }
 
@@ -97,7 +95,7 @@ export async function GET(request: Request) {
       const employee = Array.isArray(item.employees) ? item.employees[0] : item.employees
       return {
         id: item.id,
-        entryType: item.entry_type || 'status',
+        ...(item.entry_type ? { entryType: item.entry_type } : {}),
         status: item.new_status,
         changed_by: employee?.full_name || 'System',
         date: item.changed_at,
